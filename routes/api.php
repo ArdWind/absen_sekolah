@@ -10,6 +10,8 @@ Route::prefix('v1/device')->middleware(['web', 'auth', CheckMaintenanceMode::cla
     Route::get('/users/search', [DeviceController::class, 'searchUsers']);
     Route::post('/register-face', [DeviceController::class, 'registerFace']);
     Route::post('/regenerate-qr', [DeviceController::class, 'regenerateQr']);
+    Route::post('/test-scan', [DeviceController::class, 'testScan']);
     Route::post('/scan-qr', [DeviceController::class, 'scanQr']);
+    Route::post('/check-face-position', [DeviceController::class, 'checkFacePosition']);
     Route::post('/scan-face', [DeviceController::class, 'scanFace']);
 });

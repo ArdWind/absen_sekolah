@@ -11,6 +11,7 @@ use App\Models\MasterUser;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -125,6 +126,7 @@ class DeviceController extends Controller
 
         $faceRef = $user->id_face ?: 'FACE-'.strtoupper(Str::random(8));
         $user->update(['id_face' => $faceRef]);
+        Cache::forget('face_candidates_all');
 
         self::logAudit(
             'REGISTER_FACE',
@@ -159,6 +161,96 @@ class DeviceController extends Controller
         ]);
     }
 
+    public function testScan(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', 'in:face,qr'],
+            'id_qr' => ['nullable', 'string'],
+            'image_base64' => ['nullable', 'string'],
+            'liveness_enabled' => ['nullable', 'boolean'],
+        ]);
+
+        if ($data['type'] === 'qr') {
+            $qr = trim((string) ($data['id_qr'] ?? ''));
+            if ($qr === '') {
+                return response()->json(['matched' => false, 'message' => 'Kode QR kosong.'], 422);
+            }
+            $user = MasterUser::with(['kelas', 'userGroup'])->where('id_qr', $qr)->first();
+            if (! $user) {
+                return response()->json(['matched' => false, 'message' => "QR ({$qr}) tidak terdaftar."], 404);
+            }
+
+            return response()->json([
+                'matched' => true,
+                'message' => "QR Cocok: {$user->nama_lengkap} ({$user->nomer_induk})",
+                'user' => [
+                    'nomer_induk' => $user->nomer_induk,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'kelas' => $user->kelas ? $user->kelas->nama_kelas.' '.$user->kelas->jurusan : ($user->userGroup?->user_group ?? '-'),
+                ],
+            ]);
+        }
+
+        if (empty($data['image_base64'])) {
+            return response()->json(['matched' => false, 'message' => 'Frame kamera kosong.'], 422);
+        }
+
+        $candidates = Cache::remember('face_candidates_all', 60, function () {
+            return FaceEmbedding::whereHas('masterUser', fn ($q) => $q->where('is_delete', false))
+                ->get(['master_user_uid', 'embedding_vector'])
+                ->map(fn (FaceEmbedding $fe) => [
+                    'user_uid' => $fe->master_user_uid,
+                    'embedding' => $fe->embedding_vector,
+                ])->values()->all();
+        });
+
+        if (empty($candidates)) {
+            return response()->json(['matched' => false, 'message' => 'Belum ada data biometrik wajah terdaftar.'], 404);
+        }
+
+        try {
+            $response = Http::timeout(15)->post(
+                rtrim(config('absensi.face_service_url'), '/').'/match',
+                [
+                    'image_base64' => $data['image_base64'],
+                    'candidates' => $candidates,
+                    'threshold' => config('absensi.face_match_threshold', 0.45),
+                    'liveness_enabled' => $request->boolean('liveness_enabled', true),
+                ]
+            );
+        } catch (\Throwable $e) {
+            return response()->json([
+                'matched' => false,
+                'message' => 'Face AI Service tidak terjangkau: '.$e->getMessage(),
+            ], 503);
+        }
+
+        if (! $response->successful()) {
+            return response()->json([
+                'matched' => false,
+                'message' => $response->json('detail', 'Wajah tidak cocok atau gagal liveness.'),
+            ], $response->status());
+        }
+
+        $matchedUid = $response->json('matched_user_uid');
+        $user = MasterUser::with(['kelas', 'userGroup'])->find($matchedUid);
+        if (! $user) {
+            return response()->json(['matched' => false, 'message' => 'User hasil pencocokan tidak ditemukan.'], 404);
+        }
+
+        return response()->json([
+            'matched' => true,
+            'similarity' => $response->json('similarity'),
+            'liveness_score' => $response->json('liveness_score'),
+            'message' => "Wajah Cocok: {$user->nama_lengkap} ({$user->nomer_induk})",
+            'user' => [
+                'nomer_induk' => $user->nomer_induk,
+                'nama_lengkap' => $user->nama_lengkap,
+                'kelas' => $user->kelas ? $user->kelas->nama_kelas.' '.$user->kelas->jurusan : ($user->userGroup?->user_group ?? '-'),
+            ],
+        ]);
+    }
+
     public function scanQr(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -181,11 +273,38 @@ class DeviceController extends Controller
         return $this->recordAttendance($user, 'qr');
     }
 
+    public function checkFacePosition(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'image_base64' => ['required', 'string'],
+        ]);
+
+        if (! AuthConfig::current()->is_face_active) {
+            return response()->json(['has_face' => false, 'centered' => false, 'too_far' => false]);
+        }
+
+        try {
+            $response = Http::timeout(4)->post(
+                rtrim(config('absensi.face_service_url'), '/').'/check-position',
+                ['image_base64' => $data['image_base64']]
+            );
+
+            if ($response->successful()) {
+                return response()->json($response->json());
+            }
+        } catch (\Throwable) {
+            // Silently ignore transient check errors during standby
+        }
+
+        return response()->json(['has_face' => false, 'centered' => false, 'too_far' => false]);
+    }
+
     public function scanFace(Request $request): JsonResponse
     {
         $data = $request->validate([
             'image_base64' => ['required', 'string'],
             'id_qr' => ['nullable', 'string'],
+            'liveness_enabled' => ['nullable', 'boolean'],
         ]);
 
         $config = AuthConfig::current();
@@ -201,17 +320,23 @@ class DeviceController extends Controller
             }
         }
 
-        $embeddingsQuery = FaceEmbedding::with('masterUser')
-            ->whereHas('masterUser', fn ($q) => $q->where('is_delete', false));
-
         if ($targetUser) {
-            $embeddingsQuery->where('master_user_uid', $targetUser->uid);
+            $candidates = FaceEmbedding::where('master_user_uid', $targetUser->uid)
+                ->get(['master_user_uid', 'embedding_vector'])
+                ->map(fn (FaceEmbedding $fe) => [
+                    'user_uid' => $fe->master_user_uid,
+                    'embedding' => $fe->embedding_vector,
+                ])->values()->all();
+        } else {
+            $candidates = Cache::remember('face_candidates_all', 60, function () {
+                return FaceEmbedding::whereHas('masterUser', fn ($q) => $q->where('is_delete', false))
+                    ->get(['master_user_uid', 'embedding_vector'])
+                    ->map(fn (FaceEmbedding $fe) => [
+                        'user_uid' => $fe->master_user_uid,
+                        'embedding' => $fe->embedding_vector,
+                    ])->values()->all();
+            });
         }
-
-        $candidates = $embeddingsQuery->get()->map(fn (FaceEmbedding $fe) => [
-            'user_uid' => $fe->master_user_uid,
-            'embedding' => $fe->embedding_vector,
-        ])->values()->all();
 
         if (empty($candidates)) {
             return response()->json(['message' => 'Belum ada data biometrik wajah terdaftar.'], 404);
@@ -224,6 +349,7 @@ class DeviceController extends Controller
                     'image_base64' => $data['image_base64'],
                     'candidates' => $candidates,
                     'threshold' => config('absensi.face_match_threshold', 0.45),
+                    'liveness_enabled' => $request->boolean('liveness_enabled', true),
                 ]
             );
         } catch (\Throwable $e) {
