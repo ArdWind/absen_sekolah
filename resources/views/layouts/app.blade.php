@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Sistem Presensi — SMK AL-MANAR')</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/modern-ui.css') }}?v={{ filemtime(public_path('css/modern-ui.css')) }}">
     @stack('styles')
 </head>

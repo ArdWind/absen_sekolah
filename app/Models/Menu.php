@@ -11,7 +11,18 @@ class Menu extends BaseModel
     protected $fillable = [
         'menu_code',
         'menu_name',
+        'menu_group',
+        'route_name',
+        'custom_url',
+        'icon',
         'menu_order',
+    ];
+
+    public const GROUPS = [
+        '' => 'Menu Utama (Tanpa Grup)',
+        'master_data' => 'Master Data',
+        'perizinan' => 'Perizinan',
+        'admin_tools' => 'Admin Tools',
     ];
 
     protected $casts = [

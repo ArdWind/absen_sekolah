@@ -28,7 +28,7 @@
     @endif
 
     @if(!empty($canDelete) && !empty($deleteUrl))
-        <form method="POST" action="{{ $deleteUrl }}" data-confirm="{{ $deleteConfirm ?? 'Hapus data ini?' }}" class="d-inline">
+        <form method="POST" action="{{ $deleteUrl }}" data-confirm="{{ $deleteConfirm ?? 'Apakah Anda yakin ingin menghapus data ini?' }}" class="d-inline">
             @csrf @method('DELETE')
             <button type="submit"
                     class="btn btn-sm btn-outline-danger p-1 px-2"
