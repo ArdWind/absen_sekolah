@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Kelas;
 use App\Models\MasterAbsensi;
 use App\Models\MasterUser;
+use App\Models\UserGroup;
 use App\Traits\LogsActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,7 @@ class MasterAbsensiController extends Controller
                     ->orWhere('keterangan', 'like', "%{$q}%")
                     ->orWhereHas('user', function ($u) use ($q) {
                         $u->where('nama_lengkap', 'like', "%{$q}%")
+                            ->orWhereHas('userGroup', fn ($g) => $g->where('user_group', 'like', "%{$q}%"))
                             ->orWhereHas('kelas', fn ($k) => $k->where('nama_kelas', 'like', "%{$q}%")->orWhere('jurusan', 'like', "%{$q}%"));
                     });
             });
@@ -73,6 +75,9 @@ class MasterAbsensiController extends Controller
         if ($kelasUid = $request->get('kelas_uid')) {
             $query->whereHas('user', fn ($q) => $q->where('kelas_uid', $kelasUid));
         }
+        if ($groupUid = $request->get('user_group_uid')) {
+            $query->whereHas('user', fn ($q) => $q->where('user_group_uid', $groupUid));
+        }
 
         return $query;
     }
@@ -86,11 +91,12 @@ class MasterAbsensiController extends Controller
             ->withQueryString();
 
         $kelasList = Kelas::orderBy('nama_kelas')->get();
+        $groupList = UserGroup::where('is_device_group', false)->orderBy('user_group')->get();
         $usersList = MasterUser::whereHas('userGroup', fn ($q) => $q->where('is_device_group', false))
             ->orderBy('nama_lengkap')
             ->get();
 
-        return view('master_absensi.index', compact('absensi', 'kelasList', 'usersList'));
+        return view('master_absensi.index', compact('absensi', 'kelasList', 'groupList', 'usersList'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -193,30 +199,44 @@ class MasterAbsensiController extends Controller
 
     public function cetak(Request $request): View
     {
+        $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
+        $endDate = $request->get('end_date', now()->toDateString());
+
+        $request->merge([
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+
         $records = $this->scopedQuery($request)
             ->orderBy('tanggal')
             ->orderBy('time_stamp')
             ->get();
 
-        self::logAudit('PRINT_LAPORAN_ABSENSI', 'Mencetak laporan presensi ('.$records->count().' baris).');
+        $selectedKelas = $request->get('kelas_uid') ? Kelas::find($request->get('kelas_uid')) : null;
+        $selectedGroup = $request->get('user_group_uid') ? UserGroup::find($request->get('user_group_uid')) : null;
+        $selectedStatus = $request->get('status');
 
-        return view('master_absensi.cetak', compact('records'));
+        self::logAudit('PRINT_LAPORAN_ABSENSI', "Membuka laporan resmi presensi {$startDate} s/d {$endDate} (".$records->count().' baris).');
+
+        return view('master_absensi.cetak', compact('records', 'startDate', 'endDate', 'selectedKelas', 'selectedGroup', 'selectedStatus'));
     }
 
     public function exportCsv(Request $request): StreamedResponse
     {
         $records = $this->scopedQuery($request)->orderByDesc('tanggal')->get();
 
-        self::logAudit('EXPORT_ABSENSI_CSV', 'Mengekspor laporan presensi CSV ('.$records->count().' baris).');
+        self::logAudit('EXPORT_ABSENSI_CSV', 'Mengekspor laporan presensi Excel/CSV ('.$records->count().' baris).');
 
         return response()->streamDownload(function () use ($records) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Tanggal', 'Nomor Induk', 'Nama Lengkap', 'Kelas', 'Via', 'Jam Masuk', 'Jam Keluar', 'Status', 'Keterangan']);
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Tanggal', 'Nomor Induk', 'Nama Lengkap', 'Grup', 'Kelas', 'Via', 'Jam Masuk', 'Jam Keluar', 'Status', 'Keterangan']);
             foreach ($records as $row) {
                 fputcsv($handle, [
-                    $row->tanggal->format('Y-m-d'),
+                    $row->tanggal->translatedFormat('d M Y'),
                     $row->nomer_induk,
                     $row->user?->nama_lengkap ?? '-',
+                    $row->user?->userGroup?->user_group ?? '-',
                     $row->user?->kelas ? $row->user->kelas->nama_kelas.' '.$row->user->kelas->jurusan : '-',
                     strtoupper($row->absen_via),
                     $row->jam_masuk ?? '-',

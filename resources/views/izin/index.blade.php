@@ -42,13 +42,13 @@
                             'canRead' => auth()->user()->hasPermission('permohonan_izin', 'read'),
                             'viewTitle' => 'Detail Permohonan Izin',
                             'viewData' => [
-                                'Tanggal Izin' => $izin->izin_tanggal->format('d/m/Y'),
+                                'Tanggal Izin' => $izin->izin_tanggal->translatedFormat('d M Y'),
                                 'Nomor Induk' => $izin->nomer_induk,
                                 'Nama User' => $izin->nama_user,
                                 'Jenis Izin' => $izin->jenis_izin,
                                 'Approver' => $izin->approver_name ?? '-',
                                 'Status Approval' => $izin->status_approval,
-                                'Approve At' => $izin->approved_at ? $izin->approved_at->format('d/m/Y H:i') : '-',
+                                'Approve At' => $izin->approved_at ? $izin->approved_at->translatedFormat('d M Y H:i') : '-',
                                 'Keterangan' => $izin->keterangan ?? '-',
                                 'Alasan Reject' => $izin->reject_reason ?? '-',
                                 'Lampiran' => $izin->lampiran ? basename($izin->lampiran) : '-',
@@ -73,8 +73,8 @@
                         </span>
                     </td>
                     <td>{{ $izin->approver_name ?? '-' }}</td>
-                    <td class="font-monospace small">{{ $izin->approved_at ? $izin->approved_at->format('d/m/Y H:i') : '-' }}</td>
-                    <td>{{ $izin->izin_tanggal->format('d/m/Y') }}</td>
+                    <td class="font-monospace small">{{ $izin->approved_at ? $izin->approved_at->translatedFormat('d M Y H:i') : '-' }}</td>
+                    <td>{{ $izin->izin_tanggal->translatedFormat('d M Y') }}</td>
                     <td class="font-monospace small">{{ $izin->nomer_induk }}</td>
                     <td class="fw-semibold">{{ $izin->nama_user }}</td>
                     <td><span class="badge bg-secondary">{{ $izin->jenis_izin }}</span></td>

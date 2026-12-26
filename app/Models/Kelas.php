@@ -12,8 +12,6 @@ class Kelas extends BaseModel
         'nama_kelas',
         'jurusan',
         'wali_kelas',
-        'jam_masuk_batas',
-        'jam_pulang_mulai',
     ];
 
     public function users(): HasMany

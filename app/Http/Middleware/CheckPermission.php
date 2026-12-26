@@ -11,9 +11,11 @@ class CheckPermission
 {
     private const ROUTE_PREFIX_TO_MENU = [
         'dashboard' => 'dashboard',
+        'dashboard.' => 'dashboard',
         'master-absensi.' => 'master_absensi',
         'kelas.' => 'kelas',
         'mapel.' => 'master_mapel',
+        'jadwal.' => 'master_jadwal',
         'izin.' => 'permohonan_izin',
         'approve-izin.' => 'approve_izin',
         'master-user.' => 'master_user',

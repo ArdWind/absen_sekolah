@@ -96,6 +96,14 @@ class PermohonanIzinController extends Controller
 
     public function update(Request $request, PermohonanIzin $permohonanIzin): RedirectResponse
     {
+        if (! $request->user()?->isAdmin()) {
+            abort(403, 'Anda tidak mempunyai akses ke halaman ini.');
+        }
+
+        if ($permohonanIzin->status_approval !== 'Disetujui') {
+            return back()->withErrors(['izin' => 'Hanya permohonan izin yang sudah disetujui yang dapat diedit oleh Admin.']);
+        }
+
         $data = $request->validate([
             'izin_tanggal' => ['required', 'date'],
             'jenis_izin' => ['required', 'in:Izin,Sakit,Dispensasi'],
@@ -169,8 +177,12 @@ class PermohonanIzinController extends Controller
         ]);
     }
 
-    public function destroy(PermohonanIzin $permohonanIzin): RedirectResponse
+    public function destroy(Request $request, PermohonanIzin $permohonanIzin): RedirectResponse
     {
+        if (! $request->user()?->isAdmin()) {
+            abort(403, 'Anda tidak mempunyai akses ke halaman ini.');
+        }
+
         $info = "{$permohonanIzin->nama_user} ({$permohonanIzin->izin_tanggal->toDateString()})";
         $permohonanIzin->delete();
 

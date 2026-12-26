@@ -37,14 +37,14 @@
                             'canRead' => auth()->user()->hasPermission('audit_trail', 'read'),
                             'viewTitle' => 'Detail Audit Trail',
                             'viewData' => [
-                                'Waktu' => $log->time_stamp->format('d/m/Y H:i:s'),
+                                'Waktu' => $log->time_stamp->translatedFormat('d M Y H:i'),
                                 'Tipe Aksi' => $log->action,
                                 'PIC' => $log->user_name,
                                 'Detail' => $log->note,
                             ],
                         ])
                     </td>
-                    <td class="font-monospace small">{{ $log->time_stamp->format('d/m/Y H:i:s') }}</td>
+                    <td class="font-monospace small">{{ $log->time_stamp->translatedFormat('d M Y H:i') }}</td>
                     <td><span class="badge bg-secondary">{{ $log->action }}</span></td>
                     <td class="fw-semibold">{{ $log->user_name }}</td>
                     <td>{{ $log->note }}</td>

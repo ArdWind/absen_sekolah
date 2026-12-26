@@ -6,6 +6,7 @@
         'master_absensi' => 'v1.master-absensi.index',
         'kelas' => 'v1.kelas.index',
         'master_mapel' => 'v1.mapel.index',
+        'master_jadwal' => 'v1.jadwal.index',
         'master_user' => 'v1.master-user.index',
         'permohonan_izin' => 'v1.izin.index',
         'approve_izin' => 'v1.approve-izin.index',

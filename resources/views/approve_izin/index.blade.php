@@ -38,14 +38,15 @@
                                     data-detail-json="{{ json_encode([
                                         'Nomor Induk' => $izin->nomer_induk,
                                         'Nama User' => $izin->nama_user,
-                                        'Tanggal Izin' => $izin->izin_tanggal->format('d/m/Y'),
+                                        'Tanggal Izin' => $izin->izin_tanggal->translatedFormat('d M Y'),
                                         'Jenis Izin' => $izin->jenis_izin,
                                         'Approver' => $izin->approver_name ?? '-',
                                         'Status' => $izin->status_approval,
-                                        'Approve At' => $izin->approved_at ? $izin->approved_at->format('d/m/Y H:i') : '-',
+                                        'Approve At' => $izin->approved_at ? $izin->approved_at->translatedFormat('d M Y H:i') : '-',
                                         'Keterangan' => $izin->keterangan ?? '-',
                                         'Alasan Reject' => $izin->reject_reason ?? '-',
                                         'lampiran_url' => $izin->lampiran ? route('v1.izin.lampiran', $izin) : null,
+                                        'existing_absensi' => $existingAbsensiMap[$izin->uid] ?? null,
                                     ]) }}"
                                     aria-label="Lihat detail &amp; approval"
                                     title="Lihat detail &amp; approval">
@@ -55,7 +56,7 @@
                                 </svg>
                             </button>
 
-                            @if(auth()->user()->isAdmin())
+                            @if(auth()->user()->isAdmin() && $izin->status_approval === 'Disetujui')
                             <button type="button"
                                     class="btn btn-sm btn-outline-primary p-1 px-2 js-edit-row"
                                     data-edit-modal="modal-edit-approve-izin"
@@ -91,8 +92,8 @@
                         </span>
                     </td>
                     <td>{{ $izin->approver_name ?? '-' }}</td>
-                    <td class="font-monospace small">{{ $izin->approved_at ? $izin->approved_at->format('d/m/Y H:i') : '-' }}</td>
-                    <td>{{ $izin->izin_tanggal->format('d/m/Y') }}</td>
+                    <td class="font-monospace small">{{ $izin->approved_at ? $izin->approved_at->translatedFormat('d M Y H:i') : '-' }}</td>
+                    <td>{{ $izin->izin_tanggal->translatedFormat('d M Y') }}</td>
                     <td class="font-monospace small">{{ $izin->nomer_induk }}</td>
                     <td class="fw-semibold">{{ $izin->nama_user }}</td>
                     <td><span class="badge bg-secondary">{{ $izin->jenis_izin }}</span></td>
@@ -139,9 +140,25 @@
             <button type="submit" form="form-reject-izin" class="btn btn-danger btn-sm px-3 fw-semibold">Reject</button>
             <form id="form-approve-izin" method="POST" action="" class="d-inline">
                 @csrf
+                <input type="hidden" id="approve-force-replace" name="force_replace" value="0">
                 <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">Approve</button>
             </form>
         </div>
+    </div>
+</dialog>
+
+<dialog id="modal-conflict-approve" closedby="any" aria-labelledby="conflict-approve-title" style="max-width: min(92vw, 30rem);">
+    <div class="dialog-header">
+        <h1 id="conflict-approve-title" class="h6 fw-bold text-dark mb-0">Terdeteksi Data Absensi</h1>
+        <button type="button" command="close" commandfor="modal-conflict-approve" class="btn btn-sm btn-outline-secondary" aria-label="Tutup">✕</button>
+    </div>
+    <div class="dialog-body">
+        <p id="conflict-approve-text" class="small text-dark mb-0"></p>
+    </div>
+    <div class="dialog-footer d-flex flex-wrap justify-content-end gap-2">
+        <button type="button" command="close" commandfor="modal-conflict-approve" class="btn btn-outline-secondary btn-sm">Batal</button>
+        <button type="button" id="btn-conflict-reject" class="btn btn-danger btn-sm fw-semibold">Reject Izin (Pertahankan Absen)</button>
+        <button type="button" id="btn-conflict-force" class="btn btn-success btn-sm fw-semibold">Setujui &amp; Gantikan Absen</button>
     </div>
 </dialog>
 
@@ -197,6 +214,8 @@
 @push('scripts')
 <script nonce="{{ $cspNonce ?? '' }}">
 (function () {
+    let activeExistingAbsensi = null;
+
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.js-open-approve-detail');
         if (!btn) return;
@@ -211,10 +230,12 @@
 
         formApprove?.setAttribute('action', btn.getAttribute('data-approve-url') || '');
         formReject?.setAttribute('action', btn.getAttribute('data-reject-url') || '');
+        document.getElementById('approve-force-replace').value = '0';
         document.getElementById('reject_reason').value = '';
 
         let data = {};
         try { data = JSON.parse(btn.getAttribute('data-detail-json') || '{}'); } catch {}
+        activeExistingAbsensi = data.existing_absensi || null;
 
         if (data.lampiran_url) {
             lampiranWrap?.classList.remove('d-none');
@@ -225,7 +246,7 @@
 
         grid.innerHTML = '';
         Object.entries(data).forEach(([k, v]) => {
-            if (k === 'lampiran_url') return;
+            if (k === 'lampiran_url' || k === 'existing_absensi') return;
             const col = document.createElement('div');
             col.className = 'col-12 col-sm-6';
             const card = document.createElement('div');
@@ -245,6 +266,30 @@
         });
 
         dialog.showModal();
+    });
+
+    document.getElementById('form-approve-izin')?.addEventListener('submit', (e) => {
+        const forceInput = document.getElementById('approve-force-replace');
+        if (activeExistingAbsensi && forceInput && forceInput.value !== '1') {
+            e.preventDefault();
+            const txt = document.getElementById('conflict-approve-text');
+            if (txt) {
+                txt.textContent = `Pada tanggal izin ini user sudah tercatat absen (Status: ${activeExistingAbsensi.status}, Masuk: ${activeExistingAbsensi.jam_masuk}, Keluar: ${activeExistingAbsensi.jam_keluar}). Pilih Reject Izin untuk mempertahankan data absen, atau Setujui untuk menghapus jam absen dan menggantinya dengan keterangan izin.`;
+            }
+            document.getElementById('modal-conflict-approve')?.showModal();
+        }
+    });
+
+    document.getElementById('btn-conflict-reject')?.addEventListener('click', () => {
+        document.getElementById('modal-conflict-approve')?.close();
+        document.getElementById('reject_reason').value = 'User sudah melakukan absensi pada tanggal tersebut.';
+        document.getElementById('form-reject-izin')?.submit();
+    });
+
+    document.getElementById('btn-conflict-force')?.addEventListener('click', () => {
+        document.getElementById('modal-conflict-approve')?.close();
+        document.getElementById('approve-force-replace').value = '1';
+        document.getElementById('form-approve-izin')?.submit();
     });
 })();
 </script>

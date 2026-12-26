@@ -27,15 +27,19 @@ class AbsensiSmokeTest extends TestCase
         $admin = MasterUser::where('nomer_induk', 'admin')->firstOrFail();
 
         $this->actingAs($admin)->get('/v1/dashboard')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/dashboard/export-pdf')->assertStatus(200)->assertSee('LAPORAN RINGKASAN');
         $this->actingAs($admin)->get('/v1/admin/auth-config')->assertStatus(200);
         $this->actingAs($admin)->get('/v1/admin/setting-menu')->assertStatus(200);
         $this->actingAs($admin)->get('/v1/admin/role-access')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/master-absensi')->assertStatus(200)->assertSee('Export Report');
+        $this->actingAs($admin)->get('/v1/master-absensi/cetak?start_date='.now()->subDay()->toDateString().'&end_date='.now()->toDateString())->assertStatus(200)->assertSee('Export Excel');
         $this->actingAs($admin)->get('/v1/master-mapel')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/master-jadwal')->assertStatus(200);
         $this->actingAs($admin)->get('/v1/ajukan-izin')->assertStatus(200);
         $this->actingAs($admin)->get('/v1/approve-izin')->assertStatus(200);
         $this->actingAs($admin)->get('/v1/admin/audit-trail')->assertStatus(200)->assertSee('PIC');
         $this->actingAs($admin)->get('/v1/admin/audit-trail/export-pdf?start_date='.now()->subDay()->toDateString().'&end_date='.now()->toDateString())->assertStatus(200);
-        $this->actingAs($admin)->getJson('/v1/master-user/'.$admin->uid.'/qr-card')->assertStatus(200)->assertJsonStructure(['user', 'qr_svg']);
+        $this->actingAs($admin)->getJson('/v1/admin/master-user/'.$admin->uid.'/qr-card')->assertStatus(200)->assertJsonStructure(['user', 'qr_svg']);
     }
 
     public function test_device_role_redirects_to_kiosk_and_can_scan_qr(): void
@@ -75,6 +79,7 @@ class AbsensiSmokeTest extends TestCase
         $murid = MasterUser::where('nomer_induk', '252610002')->firstOrFail();
 
         $this->actingAs($admin)->get('/v1/dashboard')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/dashboard/export-pdf')->assertStatus(200)->assertSee('LAPORAN RINGKASAN');
         $this->actingAs($murid)->get('/v1/dashboard')->assertStatus(503)->assertSee('MODE MAINTENANCE');
     }
 }

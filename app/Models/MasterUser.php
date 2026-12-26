@@ -144,8 +144,9 @@ class MasterUser extends Authenticatable
 
     /**
      * Resolve attendance schedule:
-     * - Murid / Siswa with a class use their class schedule (jam kelas).
-     * - Non-student staff (Guru, TU, Wali Kelas, Kepsek, Karyawan) use global AuthConfig schedule (jam global).
+     * - Murid / Siswa with a class use today's Master Jadwal (jadwal_kelas) for their class,
+     *   falling back to Kiosk/Global schedule if today has no scheduled classes.
+     * - Non-student staff (Guru, TU, Wali Kelas, Kepsek, Karyawan) use Kiosk/Global schedule.
      *
      * @return array{jam_masuk_batas: string, jam_pulang_mulai: string, source: string}
      */
@@ -154,18 +155,40 @@ class MasterUser extends Authenticatable
         $groupName = strtolower((string) ($this->userGroup?->user_group ?? ''));
         $isStudent = in_array($groupName, ['murid', 'siswa'], true);
 
-        if ($isStudent && $this->kelas) {
-            return [
-                'jam_masuk_batas' => $this->kelas->jam_masuk_batas ?: ($deviceConfig?->jam_masuk_batas ?: $config->jam_masuk_batas),
-                'jam_pulang_mulai' => $this->kelas->jam_pulang_mulai ?: ($deviceConfig?->jam_pulang_mulai ?: $config->jam_pulang_mulai),
-                'source' => 'kelas',
+        $fallbackMasuk = $deviceConfig?->jam_masuk_batas ?: $config->jam_masuk_batas;
+        $fallbackPulang = $deviceConfig?->jam_pulang_mulai ?: $config->jam_pulang_mulai;
+
+        if ($isStudent && $this->kelas_uid) {
+            $dayMap = [
+                1 => 'Senin',
+                2 => 'Selasa',
+                3 => 'Rabu',
+                4 => 'Kamis',
+                5 => 'Jumat',
+                6 => 'Sabtu',
             ];
+            $hariIni = $dayMap[now()->dayOfWeekIso] ?? null;
+
+            if ($hariIni) {
+                $todaySlots = JadwalKelas::where('kelas_uid', $this->kelas_uid)
+                    ->where('hari', $hariIni)
+                    ->where('tipe', 'Pelajaran')
+                    ->get(['jam_mulai', 'jam_selesai']);
+
+                if ($todaySlots->isNotEmpty()) {
+                    return [
+                        'jam_masuk_batas' => (string) $todaySlots->min('jam_mulai'),
+                        'jam_pulang_mulai' => (string) $todaySlots->max('jam_selesai'),
+                        'source' => 'jadwal_kelas',
+                    ];
+                }
+            }
         }
 
         return [
-            'jam_masuk_batas' => $deviceConfig?->jam_masuk_batas ?: $config->jam_masuk_batas,
-            'jam_pulang_mulai' => $deviceConfig?->jam_pulang_mulai ?: $config->jam_pulang_mulai,
-            'source' => 'global',
+            'jam_masuk_batas' => $fallbackMasuk,
+            'jam_pulang_mulai' => $fallbackPulang,
+            'source' => $deviceConfig ? 'kiosk' : 'global',
         ];
     }
 }

@@ -13,8 +13,6 @@ return new class extends Migration
             $table->string('nama_kelas', 30);
             $table->string('jurusan', 50);
             $table->string('wali_kelas', 100)->nullable();
-            $table->time('jam_masuk_batas')->default('07:15:00');
-            $table->time('jam_pulang_mulai')->default('12:00:00');
             $table->timestamps();
             $table->boolean('is_delete')->default(false)->index();
         });

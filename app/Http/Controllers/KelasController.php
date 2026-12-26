@@ -35,8 +35,6 @@ class KelasController extends Controller
             'nama_kelas' => ['required', 'string', 'max:30'],
             'jurusan' => ['required', 'string', 'max:50'],
             'wali_kelas' => ['nullable', 'string', 'max:100'],
-            'jam_masuk_batas' => ['required'],
-            'jam_pulang_mulai' => ['required'],
         ]);
 
         $kelas = Kelas::create($data);
@@ -51,8 +49,6 @@ class KelasController extends Controller
             'nama_kelas' => ['required', 'string', 'max:30'],
             'jurusan' => ['required', 'string', 'max:50'],
             'wali_kelas' => ['nullable', 'string', 'max:100'],
-            'jam_masuk_batas' => ['required'],
-            'jam_pulang_mulai' => ['required'],
         ]);
 
         $kela->update($data);

@@ -8,6 +8,7 @@ use App\Models\AuthConfig;
 use App\Models\FaceEmbedding;
 use App\Models\MasterAbsensi;
 use App\Models\MasterUser;
+use App\Models\PermohonanIzin;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -395,6 +396,23 @@ class DeviceController extends Controller
             ->orderByDesc('time_stamp')
             ->first();
 
+        $hasApprovedIzin = PermohonanIzin::where('nomer_induk', $user->nomer_induk)
+            ->whereDate('izin_tanggal', $today)
+            ->where('status_approval', 'Disetujui')
+            ->exists();
+
+        if ($hasApprovedIzin || ($latestToday && in_array($latestToday->status, ['Izin', 'Sakit', 'Dispensasi'], true))) {
+            return response()->json([
+                'status' => 'rejected_izin',
+                'message' => "Absen ditolak: {$user->nama_lengkap} memiliki izin yang sudah disetujui hari ini.",
+                'user' => [
+                    'nomer_induk' => $user->nomer_induk,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'kelas' => $user->kelas ? $user->kelas->nama_kelas.' '.$user->kelas->jurusan : '-',
+                ],
+            ], 403);
+        }
+
         if ($latestToday && $latestToday->time_stamp->diffInMinutes($now) < $cooldownMinutes) {
             return response()->json([
                 'status' => 'cooldown',
@@ -411,14 +429,36 @@ class DeviceController extends Controller
         $devCfg = auth()->user()?->deviceConfig;
         $schedule = $user->resolveAttendanceSchedule($config, $devCfg);
         $currentTime = $now->format('H:i:s');
-        $eventLabel = 'Absen Masuk';
+        $isPulangWindow = $currentTime >= $schedule['jam_pulang_mulai'];
 
-        if ($latestToday && is_null($latestToday->jam_keluar) && $currentTime >= $schedule['jam_pulang_mulai']) {
-            $latestToday->update([
+        if ($latestToday) {
+            if ($isPulangWindow) {
+                $latestToday->update([
+                    'jam_keluar' => $currentTime,
+                    'time_stamp' => $now,
+                ]);
+                $absensi = $latestToday;
+                $eventLabel = 'Absen Pulang';
+            } else {
+                $status = $currentTime > $schedule['jam_masuk_batas'] ? 'Terlambat' : 'Hadir';
+                $latestToday->update([
+                    'absen_via' => $via,
+                    'jam_masuk' => $currentTime,
+                    'status' => $status,
+                    'time_stamp' => $now,
+                ]);
+                $absensi = $latestToday;
+                $eventLabel = 'Absen Masuk';
+            }
+        } elseif ($isPulangWindow) {
+            $absensi = MasterAbsensi::create([
+                'nomer_induk' => $user->nomer_induk,
+                'absen_via' => $via,
+                'tanggal' => $today,
                 'jam_keluar' => $currentTime,
+                'status' => 'Hadir',
                 'time_stamp' => $now,
             ]);
-            $absensi = $latestToday;
             $eventLabel = 'Absen Pulang';
         } else {
             $status = $currentTime > $schedule['jam_masuk_batas'] ? 'Terlambat' : 'Hadir';
@@ -430,6 +470,7 @@ class DeviceController extends Controller
                 'status' => $status,
                 'time_stamp' => $now,
             ]);
+            $eventLabel = 'Absen Masuk';
         }
 
         SendAttendanceNotificationJob::dispatch($user->uid, $absensi->uid, $eventLabel);

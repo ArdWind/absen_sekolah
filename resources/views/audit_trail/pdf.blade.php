@@ -97,9 +97,9 @@
         <h1 class="h6 fw-bold text-uppercase mb-1">Laporan Audit Trail Aktivitas Sistem</h1>
         <div class="small text-secondary">
             Periode:
-            <strong>{{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }}</strong>
+            <strong>{{ \Carbon\Carbon::parse($startDate)->translatedFormat('d M Y') }}</strong>
             s/d
-            <strong>{{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}</strong>
+            <strong>{{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</strong>
             @if(!empty($selectedAction))
                 | Tipe Aksi: <strong>{{ $selectedAction }}</strong>
             @endif
@@ -108,7 +108,7 @@
 
     <div class="d-flex justify-content-between small text-secondary mb-2">
         <div>Dicetak oleh (PIC): <strong>{{ auth()->user()->nama_lengkap }}</strong></div>
-        <div>Waktu Cetak: <strong>{{ now()->format('d/m/Y H:i:s') }} WIB</strong> | Total: <strong>{{ $logs->count() }}</strong> Catatan</div>
+        <div>Waktu Cetak: <strong>{{ now()->translatedFormat('d M Y H:i') }} WIB</strong> | Total: <strong>{{ $logs->count() }}</strong> Catatan</div>
     </div>
 
     <!-- Tabel Resmi -->
@@ -126,7 +126,7 @@
             @forelse($logs as $index => $log)
             <tr>
                 <td class="text-center">{{ $index + 1 }}</td>
-                <td class="font-monospace">{{ $log->time_stamp->format('d/m/Y H:i:s') }}</td>
+                <td class="font-monospace">{{ $log->time_stamp->translatedFormat('d M Y H:i') }}</td>
                 <td class="fw-semibold">{{ $log->action }}</td>
                 <td class="fw-semibold">{{ $log->user_name }}</td>
                 <td>{{ $log->note }}</td>
@@ -142,7 +142,7 @@
     <!-- Blok Tanda Tangan -->
     <div class="signature-block">
         <div class="signature-box">
-            <div>{{ now()->translatedFormat('d F Y') }}</div>
+            <div>{{ now()->translatedFormat('d M Y') }}</div>
             <div class="fw-semibold mt-1">Mengetahui, Penanggung Jawab Sistem</div>
             <div style="height: 64px;"></div>
             <div class="fw-bold text-decoration-underline">{{ auth()->user()->nama_lengkap }}</div>

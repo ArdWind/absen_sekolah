@@ -38,7 +38,22 @@ class ApproveIzinController extends Controller
 
         $izins = $query->paginate(10)->withQueryString();
 
-        return view('approve_izin.index', compact('izins'));
+        $existingAbsensiMap = [];
+        foreach ($izins as $item) {
+            $abs = MasterAbsensi::where('nomer_induk', $item->nomer_induk)
+                ->whereDate('tanggal', $item->izin_tanggal->toDateString())
+                ->whereNotIn('status', ['Izin', 'Sakit', 'Dispensasi'])
+                ->first();
+            if ($abs) {
+                $existingAbsensiMap[$item->uid] = [
+                    'status' => $abs->status,
+                    'jam_masuk' => $abs->jam_masuk ? substr((string) $abs->jam_masuk, 0, 5) : '-',
+                    'jam_keluar' => $abs->jam_keluar ? substr((string) $abs->jam_keluar, 0, 5) : '-',
+                ];
+            }
+        }
+
+        return view('approve_izin.index', compact('izins', 'existingAbsensiMap'));
     }
 
     public function approve(Request $request, PermohonanIzin $permohonanIzin): RedirectResponse
@@ -46,6 +61,17 @@ class ApproveIzinController extends Controller
         $user = $request->user();
         if (! $user->isAdmin() && $permohonanIzin->approver_uid !== $user->uid) {
             abort(403, 'Anda bukan approver untuk permohonan izin ini.');
+        }
+
+        $existingAbsensi = MasterAbsensi::where('nomer_induk', $permohonanIzin->nomer_induk)
+            ->whereDate('tanggal', $permohonanIzin->izin_tanggal->toDateString())
+            ->whereNotIn('status', ['Izin', 'Sakit', 'Dispensasi'])
+            ->first();
+
+        if ($existingAbsensi && ! $request->boolean('force_replace')) {
+            return back()->withErrors([
+                'approve' => "User sudah tercatat absen ({$existingAbsensi->status}) pada tanggal {$permohonanIzin->izin_tanggal->format('d/m/Y')}. Pilih Reject atau konfirmasi ganti data absensi.",
+            ]);
         }
 
         $permohonanIzin->update([
@@ -64,6 +90,8 @@ class ApproveIzinController extends Controller
             ],
             [
                 'absen_via' => 'manual',
+                'jam_masuk' => null,
+                'jam_keluar' => null,
                 'status' => $absenStatus,
                 'time_stamp' => $permohonanIzin->izin_tanggal->toDateString().' 07:00:00',
                 'keterangan' => 'Permohonan '.$permohonanIzin->jenis_izin.' disetujui: '.($permohonanIzin->keterangan ?? '-'),

@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h3 class="fw-bold text-dark mb-1">Data Kelas</h3>
-        <p class="text-muted small mb-0">Manajemen kelas, jurusan, wali kelas, dan jam masuk/pulang khusus siswa.</p>
+        <p class="text-muted small mb-0">Manajemen kelas, jurusan, dan wali kelas.</p>
     </div>
     @canMenu('kelas', 'create')
     <button type="button" command="show-modal" commandfor="modal-add-kelas" class="btn btn-primary fw-semibold">
@@ -26,8 +26,6 @@
                     <th>Kelas</th>
                     <th>Jurusan</th>
                     <th>Wali Kelas</th>
-                    <th>Jam Masuk</th>
-                    <th>Jam Pulang</th>
                     <th>Jumlah User</th>
                 </tr>
             </thead>
@@ -42,8 +40,6 @@
                                 'Nama Kelas' => $kelas->nama_kelas,
                                 'Jurusan' => $kelas->jurusan,
                                 'Wali Kelas' => $kelas->wali_kelas ?? '-',
-                                'Batas Jam Masuk (Siswa)' => $kelas->jam_masuk_batas ?? '07:15:00',
-                                'Mulai Jam Pulang (Siswa)' => $kelas->jam_pulang_mulai ?? '12:00:00',
                                 'Jumlah User' => $kelas->users_count,
                             ],
                             'canUpdate' => auth()->user()->hasPermission('kelas', 'update'),
@@ -53,8 +49,6 @@
                                 'nama_kelas' => $kelas->nama_kelas,
                                 'jurusan' => $kelas->jurusan,
                                 'wali_kelas' => $kelas->wali_kelas ?? '',
-                                'jam_masuk_batas' => $kelas->jam_masuk_batas ?? '07:15:00',
-                                'jam_pulang_mulai' => $kelas->jam_pulang_mulai ?? '12:00:00',
                             ],
                             'canDelete' => auth()->user()->hasPermission('kelas', 'delete'),
                             'deleteUrl' => route('v1.kelas.destroy', $kelas),
@@ -64,8 +58,6 @@
                     <td class="fw-semibold">{{ $kelas->nama_kelas }}</td>
                     <td>{{ $kelas->jurusan }}</td>
                     <td>{{ $kelas->wali_kelas ?? '-' }}</td>
-                    <td class="font-monospace small">{{ substr((string) ($kelas->jam_masuk_batas ?? '07:15:00'), 0, 5) }}</td>
-                    <td class="font-monospace small">{{ substr((string) ($kelas->jam_pulang_mulai ?? '12:00:00'), 0, 5) }}</td>
                     <td>
                         <a href="{{ route('v1.master-user.index', ['tab' => 'semua', 'kelas_uid' => $kelas->uid]) }}"
                            class="badge bg-primary text-decoration-none px-2 py-1"
@@ -75,7 +67,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data kelas.</td></tr>
+                <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data kelas.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -104,14 +96,6 @@
                 <div class="col-12">
                     <label for="wali_kelas" class="form-label small fw-semibold">Wali Kelas</label>
                     <input id="wali_kelas" name="wali_kelas" type="text" class="form-control" placeholder="Nama lengkap wali kelas">
-                </div>
-                <div class="col-md-6">
-                    <label for="jam_masuk_batas" class="form-label small fw-semibold">Batas Jam Masuk (Siswa)</label>
-                    <input id="jam_masuk_batas" name="jam_masuk_batas" type="time" step="1" value="07:15:00" class="form-control" required>
-                </div>
-                <div class="col-md-6">
-                    <label for="jam_pulang_mulai" class="form-label small fw-semibold">Mulai Jam Pulang (Siswa)</label>
-                    <input id="jam_pulang_mulai" name="jam_pulang_mulai" type="time" step="1" value="12:00:00" class="form-control" required>
                 </div>
             </div>
         </div>
@@ -142,14 +126,6 @@
                 <div class="col-12">
                     <label for="edit_wali_kelas" class="form-label small fw-semibold">Wali Kelas</label>
                     <input id="edit_wali_kelas" name="wali_kelas" type="text" class="form-control">
-                </div>
-                <div class="col-md-6">
-                    <label for="edit_jam_masuk_batas" class="form-label small fw-semibold">Batas Jam Masuk (Siswa)</label>
-                    <input id="edit_jam_masuk_batas" name="jam_masuk_batas" type="time" step="1" class="form-control" required>
-                </div>
-                <div class="col-md-6">
-                    <label for="edit_jam_pulang_mulai" class="form-label small fw-semibold">Mulai Jam Pulang (Siswa)</label>
-                    <input id="edit_jam_pulang_mulai" name="jam_pulang_mulai" type="time" step="1" class="form-control" required>
                 </div>
             </div>
         </div>

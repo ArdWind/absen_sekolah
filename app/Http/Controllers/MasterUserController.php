@@ -9,6 +9,7 @@ use App\Models\UserGroup;
 use App\Traits\LogsActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -158,6 +159,7 @@ class MasterUserController extends Controller
     {
         FaceEmbedding::where('master_user_uid', $masterUser->uid)->get()->each->delete();
         $masterUser->update(['id_face' => null]);
+        Cache::forget('face_candidates_all');
 
         self::logAudit('RESET_FACE', "Mereset data biometrik wajah user {$masterUser->nama_lengkap} ({$masterUser->nomer_induk})");
 
@@ -181,6 +183,7 @@ class MasterUserController extends Controller
 
         $name = "{$masterUser->nama_lengkap} ({$masterUser->nomer_induk})";
         $masterUser->delete();
+        Cache::forget('face_candidates_all');
 
         self::logAudit('DELETE_USER', "Menghapus user {$name}");
 

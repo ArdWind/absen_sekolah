@@ -5,6 +5,7 @@ use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\AuthConfigController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\JadwalKelasController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\MapelController;
@@ -31,6 +32,7 @@ Route::prefix('v1/kiosk')->name('v1.kiosk.')->middleware(['auth', 'device.only']
 // User & Modular RBAC Routes (Middleware dipasang sekali di atas)
 Route::prefix('v1')->name('v1.')->middleware(['auth', 'check.permission'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/export-pdf', [DashboardController::class, 'exportPdf'])->name('dashboard.export-pdf');
 
     Route::prefix('master-absensi')->name('master-absensi.')->group(function () {
         Route::get('/', [MasterAbsensiController::class, 'index'])->name('index');
@@ -56,6 +58,13 @@ Route::prefix('v1')->name('v1.')->middleware(['auth', 'check.permission'])->grou
         Route::delete('/{mapel}', [MapelController::class, 'destroy'])->name('destroy');
     });
 
+    Route::prefix('master-jadwal')->name('jadwal.')->group(function () {
+        Route::get('/', [JadwalKelasController::class, 'index'])->name('index');
+        Route::post('/', [JadwalKelasController::class, 'store'])->name('store');
+        Route::put('/{jadwalKelas}', [JadwalKelasController::class, 'update'])->name('update');
+        Route::delete('/{jadwalKelas}', [JadwalKelasController::class, 'destroy'])->name('destroy');
+    });
+
     Route::prefix('ajukan-izin')->name('izin.')->group(function () {
         Route::get('/', [PermohonanIzinController::class, 'index'])->name('index');
         Route::post('/', [PermohonanIzinController::class, 'store'])->name('store');
@@ -69,16 +78,6 @@ Route::prefix('v1')->name('v1.')->middleware(['auth', 'check.permission'])->grou
         Route::post('/{permohonanIzin}/approve', [ApproveIzinController::class, 'approve'])->name('approve');
         Route::post('/{permohonanIzin}/reject', [ApproveIzinController::class, 'reject'])->name('reject');
     });
-
-    Route::prefix('master-user')->name('master-user.')->group(function () {
-        Route::get('/', [MasterUserController::class, 'index'])->name('index');
-        Route::get('/{masterUser}/qr-card', [QrCardController::class, 'showJson'])->name('qr-card');
-        Route::post('/', [MasterUserController::class, 'store'])->name('store');
-        Route::put('/{masterUser}', [MasterUserController::class, 'update'])->name('update');
-        Route::post('/{masterUser}/reset-face', [MasterUserController::class, 'resetFace'])->name('reset-face');
-        Route::post('/{masterUser}/regenerate-qr', [MasterUserController::class, 'regenerateQr'])->name('regenerate-qr');
-        Route::delete('/{masterUser}', [MasterUserController::class, 'destroy'])->name('destroy');
-    });
 });
 
 // Admin-Exclusive Routes (Middleware dipasang sekali di atas)
@@ -89,6 +88,16 @@ Route::prefix('v1/admin')->name('v1.')->middleware(['auth', 'admin.only', 'check
         Route::post('/test-minio', [AuthConfigController::class, 'testMinio'])->name('test-minio');
         Route::post('/test-email', [AuthConfigController::class, 'testEmail'])->name('test-email');
         Route::post('/test-wa', [AuthConfigController::class, 'testWa'])->name('test-wa');
+    });
+
+    Route::prefix('master-user')->name('master-user.')->group(function () {
+        Route::get('/', [MasterUserController::class, 'index'])->name('index');
+        Route::get('/{masterUser}/qr-card', [QrCardController::class, 'showJson'])->name('qr-card');
+        Route::post('/', [MasterUserController::class, 'store'])->name('store');
+        Route::put('/{masterUser}', [MasterUserController::class, 'update'])->name('update');
+        Route::post('/{masterUser}/reset-face', [MasterUserController::class, 'resetFace'])->name('reset-face');
+        Route::post('/{masterUser}/regenerate-qr', [MasterUserController::class, 'regenerateQr'])->name('regenerate-qr');
+        Route::delete('/{masterUser}', [MasterUserController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('user-group')->name('user-group.')->group(function () {
