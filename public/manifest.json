@@ -1,0 +1,9 @@
+{
+  "name": "Absensi Kiosk Biometrik & QR",
+  "short_name": "Absensi Kiosk",
+  "start_url": "/kiosk",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": []
+}
