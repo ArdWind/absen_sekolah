@@ -6,6 +6,7 @@ use App\Models\Menu;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,6 +19,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (request()->header('x-forwarded-proto') === 'https' || request()->isSecure()) {
+            URL::forceScheme('https');
+        }
+
         Paginator::useBootstrapFive();
 
         Blade::if('canMenu', function (string $menuCode, string $action = 'access') {

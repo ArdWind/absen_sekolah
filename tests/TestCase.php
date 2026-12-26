@@ -6,12 +6,12 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    protected function setUp(): void
+    protected function setUpTraits(): array
     {
-        parent::setUp();
-
         if (config('database.default') !== 'sqlite') {
-            $this->markTestSkipped('Aborting test: run php artisan config:clear before testing so MySQL is not wiped.');
+            $this->fail('Aborting test BEFORE RefreshDatabase: database.default is '.config('database.default').', expected sqlite.');
         }
+
+        return parent::setUpTraits();
     }
 }
