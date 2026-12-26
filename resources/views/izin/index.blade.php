@@ -16,7 +16,7 @@
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('izin.index'), 'placeholder' => 'Cari nama, NIS, tanggal, jenis izin, status, atau keterangan...'])
+    @include('partials.table-search', ['action' => route('v1.izin.index'), 'placeholder' => 'Cari nama, NIS, tanggal, jenis izin, status, atau keterangan...'])
 
     <div tabindex="0" role="region" aria-label="Tabel Permohonan Izin" class="table-wrapper mb-3">
         <table class="modern-table">
@@ -55,7 +55,7 @@
                             ],
                             'canUpdate' => auth()->user()->hasPermission('permohonan_izin', 'update'),
                             'editModal' => 'modal-edit-izin',
-                            'editUrl' => route('izin.update', $izin),
+                            'editUrl' => route('v1.izin.update', $izin),
                             'editData' => [
                                 'izin_tanggal' => $izin->izin_tanggal->toDateString(),
                                 'jenis_izin' => $izin->jenis_izin,
@@ -63,7 +63,7 @@
                                 'keterangan' => $izin->keterangan ?? '',
                             ],
                             'canDelete' => auth()->user()->hasPermission('permohonan_izin', 'delete'),
-                            'deleteUrl' => route('izin.destroy', $izin),
+                            'deleteUrl' => route('v1.izin.destroy', $izin),
                             'deleteConfirm' => 'Hapus permohonan izin ini?',
                         ])
                     </td>
@@ -81,7 +81,7 @@
                     <td>{{ \Illuminate\Support\Str::limit($izin->keterangan ?? '-', 45) }}</td>
                     <td>
                         @if($izin->lampiran)
-                            <a href="{{ route('izin.lampiran', $izin) }}" target="_blank" class="badge bg-info text-dark text-decoration-none">
+                            <a href="{{ route('v1.izin.lampiran', $izin) }}" target="_blank" class="badge bg-info text-dark text-decoration-none">
                                 Lihat File
                             </a>
                         @else
@@ -100,7 +100,7 @@
 </div>
 
 <dialog id="modal-add-izin" aria-labelledby="add-izin-title">
-    <form method="POST" action="{{ route('izin.store') }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ route('v1.izin.store') }}" enctype="multipart/form-data">
         @csrf
         <div class="dialog-header">
             <h1 id="add-izin-title" class="h5 fw-bold mb-0">Ajukan Permohonan Izin</h1>

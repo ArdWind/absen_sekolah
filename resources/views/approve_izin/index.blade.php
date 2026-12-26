@@ -9,7 +9,7 @@
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('approve-izin.index'), 'placeholder' => 'Cari nama pemohon, nomor induk, tanggal, jenis izin, atau status...'])
+    @include('partials.table-search', ['action' => route('v1.approve-izin.index'), 'placeholder' => 'Cari nama pemohon, nomor induk, tanggal, jenis izin, atau status...'])
 
     <div tabindex="0" role="region" aria-label="Tabel Approve Izin" class="table-wrapper mb-3">
         <table class="modern-table">
@@ -33,8 +33,8 @@
                         <div class="d-flex align-items-center gap-1">
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary p-1 px-2 js-open-approve-detail"
-                                    data-approve-url="{{ route('approve-izin.approve', $izin) }}"
-                                    data-reject-url="{{ route('approve-izin.reject', $izin) }}"
+                                    data-approve-url="{{ route('v1.approve-izin.approve', $izin) }}"
+                                    data-reject-url="{{ route('v1.approve-izin.reject', $izin) }}"
                                     data-detail-json="{{ json_encode([
                                         'Nomor Induk' => $izin->nomer_induk,
                                         'Nama User' => $izin->nama_user,
@@ -45,7 +45,7 @@
                                         'Approve At' => $izin->approved_at ? $izin->approved_at->format('d/m/Y H:i') : '-',
                                         'Keterangan' => $izin->keterangan ?? '-',
                                         'Alasan Reject' => $izin->reject_reason ?? '-',
-                                        'lampiran_url' => $izin->lampiran ? route('izin.lampiran', $izin) : null,
+                                        'lampiran_url' => $izin->lampiran ? route('v1.izin.lampiran', $izin) : null,
                                     ]) }}"
                                     aria-label="Lihat detail &amp; approval"
                                     title="Lihat detail &amp; approval">
@@ -59,7 +59,7 @@
                             <button type="button"
                                     class="btn btn-sm btn-outline-primary p-1 px-2 js-edit-row"
                                     data-edit-modal="modal-edit-approve-izin"
-                                    data-edit-url="{{ route('izin.update', $izin) }}"
+                                    data-edit-url="{{ route('v1.izin.update', $izin) }}"
                                     data-edit-json="{{ json_encode([
                                         'izin_tanggal' => $izin->izin_tanggal->toDateString(),
                                         'jenis_izin' => $izin->jenis_izin,
@@ -74,7 +74,7 @@
                                 </svg>
                             </button>
 
-                            <form method="POST" action="{{ route('izin.destroy', $izin) }}" data-confirm="Hapus permohonan izin ini?" class="d-inline">
+                            <form method="POST" action="{{ route('v1.izin.destroy', $izin) }}" data-confirm="Hapus permohonan izin ini?" class="d-inline">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger p-1 px-2" aria-label="Hapus data" title="Hapus data">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -98,7 +98,7 @@
                     <td><span class="badge bg-secondary">{{ $izin->jenis_izin }}</span></td>
                     <td>
                         @if($izin->lampiran)
-                            <a href="{{ route('izin.lampiran', $izin) }}" target="_blank" class="badge bg-info text-dark text-decoration-none">Lihat File</a>
+                            <a href="{{ route('v1.izin.lampiran', $izin) }}" target="_blank" class="badge bg-info text-dark text-decoration-none">Lihat File</a>
                         @else
                             <span class="text-muted small">-</span>
                         @endif

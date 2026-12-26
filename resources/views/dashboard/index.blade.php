@@ -48,7 +48,7 @@
         </div>
     </div>
 
-    @include('partials.table-search', ['action' => route('dashboard'), 'placeholder' => 'Cari nama, NIS, atau kelas...'])
+    @include('partials.table-search', ['action' => route('v1.dashboard'), 'placeholder' => 'Cari nama, NIS, atau kelas...'])
 
     <div tabindex="0" role="region" aria-labelledby="ranking-title" class="table-wrapper mb-3">
         <table class="modern-table">

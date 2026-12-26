@@ -16,7 +16,7 @@
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('mapel.index'), 'placeholder' => 'Cari nama mapel, jenis, guru, hari, atau kelas...'])
+    @include('partials.table-search', ['action' => route('v1.mapel.index'), 'placeholder' => 'Cari nama mapel, jenis, guru, hari, atau kelas...'])
 
     <div tabindex="0" role="region" aria-label="Tabel Master Mapel" class="table-wrapper mb-3">
         <table class="modern-table">
@@ -75,7 +75,7 @@
                             @if(auth()->user()->hasPermission('master_mapel', 'update'))
                             <button type="button"
                                     class="btn btn-sm btn-outline-primary p-1 px-2 js-edit-mapel"
-                                    data-edit-url="{{ route('mapel.update', $mapel) }}"
+                                    data-edit-url="{{ route('v1.mapel.update', $mapel) }}"
                                     data-mapel-json="{{ json_encode([
                                         'jenis' => $mapel->jenis,
                                         'nama_mapel' => $mapel->nama_mapel,
@@ -89,7 +89,7 @@
                             @endif
 
                             @if(auth()->user()->hasPermission('master_mapel', 'delete'))
-                            <form method="POST" action="{{ route('mapel.destroy', $mapel) }}" data-confirm="Hapus jadwal mapel ini?" class="d-inline">
+                            <form method="POST" action="{{ route('v1.mapel.destroy', $mapel) }}" data-confirm="Hapus jadwal mapel ini?" class="d-inline">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger p-1 px-2" aria-label="Hapus data" title="Hapus data">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -134,7 +134,7 @@
 
 <!-- Add Modal -->
 <dialog id="modal-add-mapel" closedby="any" aria-labelledby="add-mapel-title" style="max-width: min(95vw, 48rem);">
-    <form method="POST" action="{{ route('mapel.store') }}">
+    <form method="POST" action="{{ route('v1.mapel.store') }}">
         @csrf
         <div class="dialog-header">
             <h1 id="add-mapel-title" class="h5 fw-bold mb-0">Tambah Jadwal Mapel</h1>

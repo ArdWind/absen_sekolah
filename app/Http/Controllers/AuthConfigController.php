@@ -163,7 +163,7 @@ class AuthConfigController extends Controller
         );
 
         return redirect()
-            ->route('auth-config.index', ['tab' => $request->get('active_tab', 'kiosk')])
+            ->route('v1.auth-config.index', ['tab' => $request->get('active_tab', 'kiosk')])
             ->with('success', 'General Config berhasil disimpan ke database.');
     }
 

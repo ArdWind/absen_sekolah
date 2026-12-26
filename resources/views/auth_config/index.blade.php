@@ -48,7 +48,7 @@
     <div class="tab-content" id="generalConfigTabContent">
         <!-- Main General Config Form wraps Kiosk, MinIO, Email, WhatsApp, Mode -->
         <div class="tab-pane fade {{ in_array($activeTab, ['kiosk', 'minio', 'email', 'whatsapp', 'mode']) ? 'show active' : '' }}" id="config-form-wrapper">
-            <form id="general-config-form" method="POST" action="{{ route('auth-config.update') }}">
+            <form id="general-config-form" method="POST" action="{{ route('v1.auth-config.update') }}">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="active_tab" id="active_tab_input" value="{{ $activeTab }}">
@@ -314,7 +314,7 @@
 
         <!-- TAB 5: ROLE ACCESS MATRIX -->
         <div class="tab-pane fade {{ $activeTab === 'role-access' ? 'show active' : '' }}" id="tab-role-access" role="tabpanel">
-            <form method="GET" action="{{ route('auth-config.index') }}" class="row g-3 align-items-end mb-4">
+            <form method="GET" action="{{ route('v1.auth-config.index') }}" class="row g-3 align-items-end mb-4">
                 <input type="hidden" name="tab" value="role-access">
                 <div class="col-md-4">
                     <label for="user_group_uid" class="form-label small fw-semibold">Pilih User Group</label>
@@ -327,7 +327,7 @@
             </form>
 
             @if($selectedGroup)
-            <form method="POST" action="{{ route('role-access.update') }}">
+            <form method="POST" action="{{ route('v1.role-access.update') }}">
                 @csrf
                 <input type="hidden" name="user_group_uid" value="{{ $selectedGroup->uid }}">
 
@@ -427,7 +427,7 @@
     }
 
     document.getElementById('btn-test-minio')?.addEventListener('click', function () {
-        runConnectionTest('{{ route('auth-config.test-minio') }}', {
+        runConnectionTest('{{ route('v1.auth-config.test-minio') }}', {
             minio_endpoint: document.getElementById('minio_endpoint').value,
             minio_region: document.getElementById('minio_region').value,
             minio_bucket: document.getElementById('minio_bucket').value,
@@ -437,7 +437,7 @@
     });
 
     document.getElementById('btn-test-email')?.addEventListener('click', function () {
-        runConnectionTest('{{ route('auth-config.test-email') }}', {
+        runConnectionTest('{{ route('v1.auth-config.test-email') }}', {
             mail_host: document.getElementById('mail_host').value,
             mail_port: document.getElementById('mail_port').value,
             mail_encryption: document.getElementById('mail_encryption').value,
@@ -450,7 +450,7 @@
     });
 
     document.getElementById('btn-test-wa')?.addEventListener('click', function () {
-        runConnectionTest('{{ route('auth-config.test-wa') }}', {
+        runConnectionTest('{{ route('v1.auth-config.test-wa') }}', {
             wa_api_url: document.getElementById('wa_api_url').value,
             wa_api_token: document.getElementById('wa_api_token').value,
             test_wa: document.getElementById('test_wa_target').value,

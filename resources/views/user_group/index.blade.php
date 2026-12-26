@@ -16,7 +16,7 @@
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('user-group.index'), 'placeholder' => 'Cari nama grup...'])
+    @include('partials.table-search', ['action' => route('v1.user-group.index'), 'placeholder' => 'Cari nama grup...'])
 
     <div tabindex="0" role="region" aria-label="Daftar User Group" class="table-wrapper mb-3">
         <table class="modern-table">
@@ -43,14 +43,14 @@
                             ],
                             'canUpdate' => auth()->user()->hasPermission('user_group', 'update'),
                             'editModal' => 'modal-edit-group',
-                            'editUrl' => route('user-group.update', $group),
+                            'editUrl' => route('v1.user-group.update', $group),
                             'editData' => [
                                 'user_group' => $group->user_group,
                                 'is_admin_group' => $group->is_admin_group,
                                 'is_device_group' => $group->is_device_group,
                             ],
                             'canDelete' => auth()->user()->hasPermission('user_group', 'delete'),
-                            'deleteUrl' => route('user-group.destroy', $group),
+                            'deleteUrl' => route('v1.user-group.destroy', $group),
                             'deleteConfirm' => 'Hapus grup ini?',
                         ])
                     </td>
@@ -70,7 +70,7 @@
                                 ? 'sistem'
                                 : (in_array(strtolower($group->user_group), ['murid', 'siswa'], true) ? 'siswa' : 'karyawan');
                         @endphp
-                        <a href="{{ route('master-user.index', ['tab' => $targetTab, 'user_group_uid' => $group->uid]) }}"
+                        <a href="{{ route('v1.master-user.index', ['tab' => $targetTab, 'user_group_uid' => $group->uid]) }}"
                            class="badge bg-primary text-decoration-none px-2 py-1"
                            title="Lihat daftar user di grup ini">
                             {{ $group->users_count }} User
@@ -88,7 +88,7 @@
 </div>
 
 <dialog id="modal-add-group" closedby="any" aria-labelledby="add-group-title">
-    <form method="POST" action="{{ route('user-group.store') }}">
+    <form method="POST" action="{{ route('v1.user-group.store') }}">
         @csrf
         <div class="dialog-header">
             <h1 id="add-group-title" class="h5 fw-bold mb-0">Tambah User Group</h1>

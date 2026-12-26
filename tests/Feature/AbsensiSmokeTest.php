@@ -26,26 +26,31 @@ class AbsensiSmokeTest extends TestCase
     {
         $admin = MasterUser::where('nomer_induk', 'admin')->firstOrFail();
 
-        $this->actingAs($admin)->get('/dashboard')->assertStatus(200);
-        $this->actingAs($admin)->get('/auth-config')->assertStatus(200);
-        $this->actingAs($admin)->get('/role-access')->assertStatus(200);
-        $this->actingAs($admin)->get('/master-mapel')->assertStatus(200);
-        $this->actingAs($admin)->get('/ajukan-izin')->assertStatus(200);
-        $this->actingAs($admin)->get('/approve-izin')->assertStatus(200);
-        $this->actingAs($admin)->getJson('/master-user/'.$admin->uid.'/qr-card')->assertStatus(200)->assertJsonStructure(['user', 'qr_svg']);
+        $this->actingAs($admin)->get('/v1/dashboard')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/admin/auth-config')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/admin/setting-menu')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/admin/role-access')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/master-mapel')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/ajukan-izin')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/approve-izin')->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/admin/audit-trail')->assertStatus(200)->assertSee('PIC');
+        $this->actingAs($admin)->get('/v1/admin/audit-trail/export-pdf?start_date='.now()->subDay()->toDateString().'&end_date='.now()->toDateString())->assertStatus(200);
+        $this->actingAs($admin)->getJson('/v1/master-user/'.$admin->uid.'/qr-card')->assertStatus(200)->assertJsonStructure(['user', 'qr_svg']);
     }
 
     public function test_device_role_redirects_to_kiosk_and_can_scan_qr(): void
     {
         $device = MasterUser::where('nomer_induk', 'kiosk01')->firstOrFail();
 
-        $this->actingAs($device)->get('/dashboard')->assertRedirect('/kiosk');
-        $this->actingAs($device)->get('/kiosk')->assertStatus(200);
+        $this->actingAs($device)->get('/v1/dashboard')->assertRedirect('/v1/kiosk');
+        $this->actingAs($device)->get('/v1/kiosk')->assertStatus(200);
 
         $this->actingAs($device)
             ->getJson('/api/v1/device/config')
             ->assertStatus(200)
             ->assertJsonStructure(['is_face_active', 'is_qr_active', 'is_finger_active']);
+
+        \App\Models\MasterAbsensi::where('nomer_induk', '252610002')->delete();
 
         $this->actingAs($device)
             ->postJson('/api/v1/device/scan-qr', ['id_qr' => 'QR-252610002'])
@@ -57,8 +62,9 @@ class AbsensiSmokeTest extends TestCase
     {
         $murid = MasterUser::where('nomer_induk', '252610002')->firstOrFail();
 
-        $this->actingAs($murid)->get('/dashboard')->assertStatus(200);
-        $this->actingAs($murid)->get('/auth-config')->assertStatus(403);
+        $this->actingAs($murid)->get('/v1/dashboard')->assertStatus(200);
+        $this->actingAs($murid)->get('/v1/admin/auth-config')->assertStatus(403)->assertSee('Anda tidak mempunyai akses ke halaman ini.');
+        $this->actingAs($murid)->get('/v1/admin/setting-menu')->assertStatus(403)->assertSee('Anda tidak mempunyai akses ke halaman ini.');
     }
 
     public function test_maintenance_mode_blocks_non_admin_only(): void
@@ -68,7 +74,7 @@ class AbsensiSmokeTest extends TestCase
         $admin = MasterUser::where('nomer_induk', 'admin')->firstOrFail();
         $murid = MasterUser::where('nomer_induk', '252610002')->firstOrFail();
 
-        $this->actingAs($admin)->get('/dashboard')->assertStatus(200);
-        $this->actingAs($murid)->get('/dashboard')->assertStatus(503)->assertSee('MODE MAINTENANCE');
+        $this->actingAs($admin)->get('/v1/dashboard')->assertStatus(200);
+        $this->actingAs($murid)->get('/v1/dashboard')->assertStatus(503)->assertSee('MODE MAINTENANCE');
     }
 }

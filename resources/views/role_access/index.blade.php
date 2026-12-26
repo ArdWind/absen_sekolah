@@ -9,7 +9,7 @@
 </div>
 
 <div class="box mb-4">
-    <form method="GET" action="{{ route('role-access.index') }}" class="row g-3 align-items-end">
+    <form method="GET" action="{{ route('v1.role-access.index') }}" class="row g-3 align-items-end">
         <div class="col-md-4">
             <label for="user_group_uid" class="form-label small fw-semibold">Pilih User Group</label>
             <select id="user_group_uid" name="user_group_uid" data-auto-submit="true" class="form-select">
@@ -23,7 +23,7 @@
 
 @if($selectedGroup)
 <div class="box">
-    <form method="POST" action="{{ route('role-access.update') }}">
+    <form method="POST" action="{{ route('v1.role-access.update') }}">
         @csrf
         <input type="hidden" name="user_group_uid" value="{{ $selectedGroup->uid }}">
 

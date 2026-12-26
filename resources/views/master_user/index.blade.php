@@ -20,30 +20,30 @@
         @if(in_array('semua', $allowedTabs, true))
         <li class="nav-item">
             <a class="nav-link fw-semibold {{ $activeTab === 'semua' ? 'active' : '' }}"
-               href="{{ route('master-user.index', ['tab' => 'semua']) }}">Semua</a>
+               href="{{ route('v1.master-user.index', ['tab' => 'semua']) }}">Semua</a>
         </li>
         @endif
         @if(in_array('siswa', $allowedTabs, true))
         <li class="nav-item">
             <a class="nav-link fw-semibold {{ $activeTab === 'siswa' ? 'active' : '' }}"
-               href="{{ route('master-user.index', ['tab' => 'siswa']) }}">Siswa</a>
+               href="{{ route('v1.master-user.index', ['tab' => 'siswa']) }}">Siswa</a>
         </li>
         @endif
         @if(in_array('karyawan', $allowedTabs, true))
         <li class="nav-item">
             <a class="nav-link fw-semibold {{ $activeTab === 'karyawan' ? 'active' : '' }}"
-               href="{{ route('master-user.index', ['tab' => 'karyawan']) }}">Karyawan</a>
+               href="{{ route('v1.master-user.index', ['tab' => 'karyawan']) }}">Karyawan</a>
         </li>
         @endif
         @if(in_array('sistem', $allowedTabs, true))
         <li class="nav-item">
             <a class="nav-link fw-semibold {{ $activeTab === 'sistem' ? 'active' : '' }}"
-               href="{{ route('master-user.index', ['tab' => 'sistem']) }}">Sistem (Admin &amp; Device)</a>
+               href="{{ route('v1.master-user.index', ['tab' => 'sistem']) }}">Sistem (Admin &amp; Device)</a>
         </li>
         @endif
     </ul>
 
-    <form method="GET" action="{{ route('master-user.index') }}" class="row g-2 align-items-center mb-3">
+    <form method="GET" action="{{ route('v1.master-user.index') }}" class="row g-2 align-items-center mb-3">
         <input type="hidden" name="tab" value="{{ $activeTab }}">
 
         @if($activeTab === 'siswa')
@@ -76,7 +76,7 @@
             <div class="input-group input-group-sm">
                 <input name="q" type="search" value="{{ request('q') }}" class="form-control" placeholder="Cari NIS, nama, grup, kelas, QR ID..." aria-label="Cari data">
                 @if(request()->filled('q') || request()->filled('kelas_uid') || request()->filled('user_group_uid'))
-                    <a href="{{ route('master-user.index', ['tab' => $activeTab]) }}" class="btn btn-input-icon d-flex align-items-center" aria-label="Reset filter" title="Reset filter">
+                    <a href="{{ route('v1.master-user.index', ['tab' => $activeTab]) }}" class="btn btn-input-icon d-flex align-items-center" aria-label="Reset filter" title="Reset filter">
                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -122,7 +122,7 @@
                             ],
                             'canUpdate' => auth()->user()->hasPermission('master_user', 'update'),
                             'editModal' => 'modal-edit-user',
-                            'editUrl' => route('master-user.update', $u),
+                            'editUrl' => route('v1.master-user.update', $u),
                             'editData' => [
                                 'nomer_induk' => $u->nomer_induk,
                                 'nama_lengkap' => $u->nama_lengkap,
@@ -133,7 +133,7 @@
                                 'notif_wa' => $u->notif_wa ?? '',
                             ],
                             'canDelete' => auth()->user()->hasPermission('master_user', 'delete'),
-                            'deleteUrl' => route('master-user.destroy', $u),
+                            'deleteUrl' => route('v1.master-user.destroy', $u),
                             'deleteConfirm' => 'Hapus user ini?',
                         ])
                     </td>
@@ -155,7 +155,7 @@
                     <td class="font-monospace small">
                         <button type="button"
                                 class="btn btn-sm btn-outline-dark font-monospace py-0 px-2 js-open-qr-card"
-                                data-qr-url="{{ route('master-user.qr-card', $u) }}"
+                                data-qr-url="{{ route('v1.master-user.qr-card', $u) }}"
                                 title="Lihat &amp; Simpan ID Card QR">
                             {{ $u->id_qr }}
                         </button>
@@ -172,7 +172,7 @@
 </div>
 
 <dialog id="modal-add-user" aria-labelledby="add-user-title">
-    <form method="POST" action="{{ route('master-user.store') }}">
+    <form method="POST" action="{{ route('v1.master-user.store') }}">
         @csrf
         <div class="dialog-header">
             <h1 id="add-user-title" class="h5 fw-bold mb-0">Tambah User Baru</h1>

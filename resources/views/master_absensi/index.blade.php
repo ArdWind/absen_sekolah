@@ -10,9 +10,9 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         @canMenu('master_absensi', 'read')
-        <a href="{{ route('master-absensi.rekap', request()->query()) }}" class="btn btn-sm btn-dark fw-semibold">Rekap Kehadiran</a>
-        <a href="{{ route('master-absensi.cetak', request()->query()) }}" target="_blank" class="btn btn-sm btn-success fw-semibold">Cetak Laporan</a>
-        <a href="{{ route('master-absensi.export-csv', request()->query()) }}" class="btn btn-sm btn-outline-secondary fw-semibold">Export CSV</a>
+        <a href="{{ route('v1.master-absensi.rekap', request()->query()) }}" class="btn btn-sm btn-dark fw-semibold">Rekap Kehadiran</a>
+        <a href="{{ route('v1.master-absensi.cetak', request()->query()) }}" target="_blank" class="btn btn-sm btn-success fw-semibold">Cetak Laporan</a>
+        <a href="{{ route('v1.master-absensi.export-csv', request()->query()) }}" class="btn btn-sm btn-outline-secondary fw-semibold">Export CSV</a>
         @endcanMenu
         @canMenu('master_absensi', 'create')
         <button type="button" command="show-modal" commandfor="modal-add-absen" class="btn btn-sm btn-primary fw-semibold">+ Input Manual</button>
@@ -21,7 +21,7 @@
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('master-absensi.index'), 'placeholder' => 'Cari nama, NIS, kelas, tanggal, metode, status...'])
+    @include('partials.table-search', ['action' => route('v1.master-absensi.index'), 'placeholder' => 'Cari nama, NIS, kelas, tanggal, metode, status...'])
 
     <div tabindex="0" role="region" aria-label="Tabel Master Absensi" class="table-wrapper mb-3">
         <table class="modern-table">
@@ -58,7 +58,7 @@
                             ],
                             'canUpdate' => auth()->user()->hasPermission('master_absensi', 'update'),
                             'editModal' => 'modal-edit-absen',
-                            'editUrl' => route('master-absensi.update', $row),
+                            'editUrl' => route('v1.master-absensi.update', $row),
                             'editData' => [
                                 'jam_masuk' => $row->jam_masuk,
                                 'jam_keluar' => $row->jam_keluar,
@@ -66,7 +66,7 @@
                                 'keterangan' => $row->keterangan,
                             ],
                             'canDelete' => auth()->user()->hasPermission('master_absensi', 'delete'),
-                            'deleteUrl' => route('master-absensi.destroy', $row),
+                            'deleteUrl' => route('v1.master-absensi.destroy', $row),
                             'deleteConfirm' => 'Hapus data presensi ini?',
                         ])
                     </td>
@@ -94,7 +94,7 @@
 </div>
 
 <dialog id="modal-add-absen" closedby="any" aria-labelledby="add-absen-title">
-    <form method="POST" action="{{ route('master-absensi.store') }}">
+    <form method="POST" action="{{ route('v1.master-absensi.store') }}">
         @csrf
         <div class="dialog-header">
             <h1 id="add-absen-title" class="h5 fw-bold mb-0">Input Presensi Manual</h1>

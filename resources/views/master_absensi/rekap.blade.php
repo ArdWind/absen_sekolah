@@ -8,11 +8,11 @@
         <h3 class="fw-bold text-dark mb-1">Rekap Presensi</h3>
         <p class="text-muted small mb-0">Periode {{ $start }} s/d {{ $end }}</p>
     </div>
-    <a href="{{ route('master-absensi.index') }}" class="btn btn-outline-secondary btn-sm fw-semibold">Kembali</a>
+    <a href="{{ route('v1.master-absensi.index') }}" class="btn btn-outline-secondary btn-sm fw-semibold">Kembali</a>
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('master-absensi.rekap'), 'placeholder' => 'Cari nama, NIS, atau kelas...'])
+    @include('partials.table-search', ['action' => route('v1.master-absensi.rekap'), 'placeholder' => 'Cari nama, NIS, atau kelas...'])
 
     <div tabindex="0" role="region" aria-label="Tabel Rekap Presensi" class="table-wrapper mb-3">
         <table class="modern-table">

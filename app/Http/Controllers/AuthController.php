@@ -18,8 +18,8 @@ class AuthController extends Controller
     {
         if (Auth::check()) {
             return Auth::user()->isDevice()
-                ? redirect()->route('kiosk.index')
-                : redirect()->route('dashboard');
+                ? redirect()->route('v1.kiosk.index')
+                : redirect()->route('v1.dashboard');
         }
 
         return view('auth.login');
@@ -49,10 +49,10 @@ class AuthController extends Controller
         self::logAudit('LOGIN', 'Login berhasil ke sistem.', $user->nama_lengkap);
 
         if ($user->isDevice()) {
-            return redirect()->route('kiosk.index');
+            return redirect()->route('v1.kiosk.index');
         }
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('v1.dashboard'));
     }
 
     public function logout(Request $request): RedirectResponse

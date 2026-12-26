@@ -19,16 +19,17 @@ class DatabaseSeeder extends Seeder
         AuthConfig::current();
 
         $menus = [
-            ['menu_code' => 'dashboard', 'menu_name' => 'Dashboard', 'menu_order' => 1],
-            ['menu_code' => 'master_absensi', 'menu_name' => 'Master Absensi & Rekap', 'menu_order' => 2],
-            ['menu_code' => 'kelas', 'menu_name' => 'Master Kelas', 'menu_order' => 3],
-            ['menu_code' => 'master_mapel', 'menu_name' => 'Master Mapel', 'menu_order' => 4],
-            ['menu_code' => 'permohonan_izin', 'menu_name' => 'Ajukan Izin', 'menu_order' => 5],
-            ['menu_code' => 'approve_izin', 'menu_name' => 'Approve Izin', 'menu_order' => 6],
-            ['menu_code' => 'master_user', 'menu_name' => 'Master User', 'menu_order' => 7],
-            ['menu_code' => 'auth_config', 'menu_name' => 'General Config', 'menu_order' => 8],
-            ['menu_code' => 'user_group', 'menu_name' => 'User Group', 'menu_order' => 9],
-            ['menu_code' => 'audit_trail', 'menu_name' => 'Audit Trail', 'menu_order' => 10],
+            ['menu_code' => 'dashboard', 'menu_name' => 'Dashboard', 'menu_group' => null, 'route_name' => 'v1.dashboard', 'icon' => null, 'menu_order' => 1],
+            ['menu_code' => 'master_absensi', 'menu_name' => 'Master Absensi & Rekap', 'menu_group' => 'master_data', 'route_name' => 'v1.master-absensi.index', 'icon' => 'bi-calendar-check', 'menu_order' => 2],
+            ['menu_code' => 'kelas', 'menu_name' => 'Master Kelas', 'menu_group' => 'master_data', 'route_name' => 'v1.kelas.index', 'icon' => 'bi-building', 'menu_order' => 3],
+            ['menu_code' => 'master_mapel', 'menu_name' => 'Master Mapel', 'menu_group' => 'master_data', 'route_name' => 'v1.mapel.index', 'icon' => 'bi-book', 'menu_order' => 4],
+            ['menu_code' => 'master_user', 'menu_name' => 'Master User', 'menu_group' => 'master_data', 'route_name' => 'v1.master-user.index', 'icon' => 'bi-people', 'menu_order' => 5],
+            ['menu_code' => 'permohonan_izin', 'menu_name' => 'Ajukan Izin', 'menu_group' => 'perizinan', 'route_name' => 'v1.izin.index', 'icon' => 'bi-envelope-paper', 'menu_order' => 6],
+            ['menu_code' => 'approve_izin', 'menu_name' => 'Approve Izin', 'menu_group' => 'perizinan', 'route_name' => 'v1.approve-izin.index', 'icon' => 'bi-check2-square', 'menu_order' => 7],
+            ['menu_code' => 'auth_config', 'menu_name' => 'General Config', 'menu_group' => 'admin_tools', 'route_name' => 'v1.auth-config.index', 'icon' => 'bi-gear', 'menu_order' => 8],
+            ['menu_code' => 'user_group', 'menu_name' => 'User Group', 'menu_group' => 'admin_tools', 'route_name' => 'v1.user-group.index', 'icon' => 'bi-person-badge', 'menu_order' => 9],
+            ['menu_code' => 'setting_menu', 'menu_name' => 'Setting Menu', 'menu_group' => 'admin_tools', 'route_name' => 'v1.setting-menu.index', 'icon' => 'bi-list-nested', 'menu_order' => 10],
+            ['menu_code' => 'audit_trail', 'menu_name' => 'Audit Trail', 'menu_group' => null, 'route_name' => 'v1.audit-trail.index', 'icon' => null, 'menu_order' => 11],
         ];
 
         $menuModels = [];

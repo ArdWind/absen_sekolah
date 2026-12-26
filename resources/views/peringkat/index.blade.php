@@ -9,7 +9,7 @@
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('peringkat.index'), 'placeholder' => 'Cari nama, NIS, atau kelas...'])
+    @include('partials.table-search', ['action' => route('v1.peringkat.index'), 'placeholder' => 'Cari nama, NIS, atau kelas...'])
 
     <div tabindex="0" role="region" aria-label="Tabel Peringkat Kehadiran" class="table-wrapper mb-3">
         <table class="modern-table">

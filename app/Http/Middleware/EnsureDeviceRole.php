@@ -21,7 +21,7 @@ class EnsureDeviceRole
         if (! $user->isDevice() && ! $user->isAdmin()) {
             return $request->expectsJson()
                 ? response()->json(['message' => 'Khusus akun perangkat Kiosk.'], 403)
-                : redirect()->route('dashboard');
+                : redirect()->route('v1.dashboard');
         }
 
         return $next($request);

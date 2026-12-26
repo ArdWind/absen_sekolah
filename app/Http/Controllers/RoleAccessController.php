@@ -66,7 +66,7 @@ class RoleAccessController extends Controller
         self::logAudit('UPDATE_ROLE_ACCESS', 'Memperbarui matriks hak akses untuk grup: '.$group->user_group);
 
         return redirect()
-            ->route('auth-config.index', ['tab' => 'role-access', 'user_group_uid' => $group->uid])
+            ->route('v1.auth-config.index', ['tab' => 'role-access', 'user_group_uid' => $group->uid])
             ->with('success', 'Matriks hak akses untuk '.$group->user_group.' berhasil disimpan.');
     }
 }

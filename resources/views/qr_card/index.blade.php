@@ -16,7 +16,7 @@
 
 @if($users->count() > 1)
 <div class="box mb-4 no-print" style="max-width: 440px;">
-    <form method="GET" action="{{ route('qr-card.index') }}">
+    <form method="GET" action="{{ route('v1.qr-card.index') }}">
         <label for="user_uid" class="form-label small fw-semibold">Pilih Pengguna</label>
         <select id="user_uid" name="user_uid" data-auto-submit="true" class="form-select">
             @foreach($users as $u)

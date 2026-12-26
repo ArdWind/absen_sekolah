@@ -16,7 +16,7 @@
 </div>
 
 <div class="box">
-    @include('partials.table-search', ['action' => route('kelas.index'), 'placeholder' => 'Cari kelas, jurusan, atau wali kelas...'])
+    @include('partials.table-search', ['action' => route('v1.kelas.index'), 'placeholder' => 'Cari kelas, jurusan, atau wali kelas...'])
 
     <div tabindex="0" role="region" aria-label="Daftar Kelas" class="table-wrapper mb-3">
         <table class="modern-table">
@@ -48,7 +48,7 @@
                             ],
                             'canUpdate' => auth()->user()->hasPermission('kelas', 'update'),
                             'editModal' => 'modal-edit-kelas',
-                            'editUrl' => route('kelas.update', $kelas),
+                            'editUrl' => route('v1.kelas.update', $kelas),
                             'editData' => [
                                 'nama_kelas' => $kelas->nama_kelas,
                                 'jurusan' => $kelas->jurusan,
@@ -57,7 +57,7 @@
                                 'jam_pulang_mulai' => $kelas->jam_pulang_mulai ?? '12:00:00',
                             ],
                             'canDelete' => auth()->user()->hasPermission('kelas', 'delete'),
-                            'deleteUrl' => route('kelas.destroy', $kelas),
+                            'deleteUrl' => route('v1.kelas.destroy', $kelas),
                             'deleteConfirm' => 'Hapus kelas ini?',
                         ])
                     </td>
@@ -67,7 +67,7 @@
                     <td class="font-monospace small">{{ substr((string) ($kelas->jam_masuk_batas ?? '07:15:00'), 0, 5) }}</td>
                     <td class="font-monospace small">{{ substr((string) ($kelas->jam_pulang_mulai ?? '12:00:00'), 0, 5) }}</td>
                     <td>
-                        <a href="{{ route('master-user.index', ['tab' => 'semua', 'kelas_uid' => $kelas->uid]) }}"
+                        <a href="{{ route('v1.master-user.index', ['tab' => 'semua', 'kelas_uid' => $kelas->uid]) }}"
                            class="badge bg-primary text-decoration-none px-2 py-1"
                            title="Lihat daftar user di kelas ini">
                             {{ $kelas->users_count }} User
@@ -85,7 +85,7 @@
 </div>
 
 <dialog id="modal-add-kelas" closedby="any" aria-labelledby="add-kelas-title">
-    <form method="POST" action="{{ route('kelas.store') }}">
+    <form method="POST" action="{{ route('v1.kelas.store') }}">
         @csrf
         <div class="dialog-header">
             <h1 id="add-kelas-title" class="h5 fw-bold mb-0">Tambah Kelas</h1>
