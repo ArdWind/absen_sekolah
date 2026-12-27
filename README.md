@@ -44,13 +44,22 @@ Sistem presensi siswa, guru, wali kelas, dan karyawan berbasis web dengan dukung
 
 ```text
 laravel_absen/
-├── app/                # Controllers, Models (BaseModel UUID + soft-delete), Middleware, Jobs
-├── database/           # Migrasi 1-tabel-1-file & DatabaseSeeder
-├── face_service/       # Microservice Python FastAPI + InsightFace (buffalo_s)
-├── public/             # Aset lokal (Bootstrap 5.3.3, Icons, Chart.js, jsQR, logo) — tanpa CDN
-├── resources/views/    # Blade templates (CSP nonce & zero inline handlers)
-└── routes/             # Web (/v1, /v1/admin, /v1/kiosk) & API v1 routes
+├── app/                   # Controllers, Models (BaseModel UUID + soft-delete), Middleware, Jobs
+├── database/              # Migrasi 1-tabel-1-file & DatabaseSeeder
+├── face_service/          # Microservice Python FastAPI + InsightFace (buffalo_s)
+├── public/                # Aset lokal (Bootstrap 5.3.3, Icons, Chart.js, jsQR, logo) — tanpa CDN
+├── resources/views/       # Blade templates (CSP nonce & zero inline handlers)
+├── routes/                # Web (/v1, /v1/admin, /v1/kiosk) & API v1 routes
+├── .env.example           # Template .env untuk Development Lokal
+├── docker/                # Konfigurasi Nginx, Caddy (HTTPS), dan Entrypoint khusus Deploy Server
+├── Dockerfile             # Image produksi Laravel + Vite + Nginx (Deploy Server)
+├── docker-compose.prod.yml# Stack lengkap produksi: App, Queue, Nginx, Caddy, MySQL, Redis, MinIO, Face AI
+└── .env.prod.example      # Template .env untuk Deploy Server (isi password unik di server)
 ```
+
+### Pemisahan Lokal vs Deploy Server
+- **Development Lokal:** Gunakan `.env` (dari `.env.example`), jalankan Laravel + MySQL/Redis/MinIO lokal + `face_service/.venv`.
+- **Deploy Server (VPS):** Gunakan `docker-compose.prod.yml`, `Dockerfile`, folder `docker/`, dan `.env.prod.example` (jangan commit `.env` server ke Git; generate/edit password langsung di server).
 
 ---
 
