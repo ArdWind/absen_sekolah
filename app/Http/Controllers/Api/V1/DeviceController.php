@@ -562,12 +562,11 @@ class DeviceController extends Controller
             $eventLabel = 'Absen Masuk';
         }
 
-        SendAttendanceNotificationJob::dispatch($user->uid, $absensi->uid, $eventLabel);
-
-        self::logAudit(
-            'SCAN_ABSENSI',
-            "{$eventLabel} {$user->nama_lengkap} ({$user->nomer_induk}) via {$via} [{$absensi->status}]"
-        );
+        if (app()->environment('local')) {
+            SendAttendanceNotificationJob::dispatchSync($user->uid, $absensi->uid, $eventLabel);
+        } else {
+            SendAttendanceNotificationJob::dispatch($user->uid, $absensi->uid, $eventLabel);
+        }
 
         return response()->json([
             'status' => 'success',

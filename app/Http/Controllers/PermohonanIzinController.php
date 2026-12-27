@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendIzinNotificationJob;
 use App\Models\AuthConfig;
 use App\Models\MasterAbsensi;
 use App\Models\MasterUser;
@@ -89,6 +90,12 @@ class PermohonanIzinController extends Controller
             'status_approval' => 'Pending',
         ]);
 
+        if (app()->environment('local')) {
+            SendIzinNotificationJob::dispatchSync($izin->uid, 'created');
+        } else {
+            SendIzinNotificationJob::dispatch($izin->uid, 'created');
+        }
+
         self::logAudit('CREATE_IZIN', "Pengajuan {$izin->jenis_izin} oleh {$izin->nama_user} ({$izin->nomer_induk}) tanggal {$izin->izin_tanggal->toDateString()}");
 
         return back()->with('success', 'Permohonan izin berhasil diajukan.');
@@ -160,21 +167,27 @@ class PermohonanIzinController extends Controller
     public function downloadLampiran(PermohonanIzin $permohonanIzin): Response
     {
         if (empty($permohonanIzin->lampiran)) {
-            abort(404, 'Lampiran tidak ditemukan.');
+            return back()->withErrors(['lampiran' => 'Lampiran tidak ditemukan pada data izin ini.']);
         }
 
-        [$client, $bucket] = $this->makeMinioClient();
-        $result = $client->getObject([
-            'Bucket' => $bucket,
-            'Key' => $permohonanIzin->lampiran,
-        ]);
+        try {
+            [$client, $bucket] = $this->makeMinioClient();
+            $result = $client->getObject([
+                'Bucket' => $bucket,
+                'Key' => $permohonanIzin->lampiran,
+            ]);
 
-        $filename = basename($permohonanIzin->lampiran);
+            $filename = basename($permohonanIzin->lampiran);
 
-        return response((string) $result['Body'], 200, [
-            'Content-Type' => $result['ContentType'] ?? 'application/octet-stream',
-            'Content-Disposition' => 'inline; filename="'.$filename.'"',
-        ]);
+            return response((string) $result['Body'], 200, [
+                'Content-Type' => $result['ContentType'] ?? 'application/octet-stream',
+                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            ]);
+        } catch (\Throwable $e) {
+            return back()->withErrors([
+                'lampiran' => 'Lampiran tidak dapat dibuka (file hilang di MinIO atau koneksi storage terputus): '.$e->getMessage(),
+            ]);
+        }
     }
 
     public function destroy(Request $request, PermohonanIzin $permohonanIzin): RedirectResponse
@@ -229,26 +242,21 @@ class PermohonanIzinController extends Controller
      */
     private function makeMinioClient(): array
     {
-        $config = AuthConfig::current();
-        $endpoint = $config->minio_endpoint ?: config('filesystems.disks.minio.endpoint', 'http://minio:9000');
-        $region = $config->minio_region ?: 'us-east-1';
-        $bucket = $config->minio_bucket ?: 'absensi-kiosk';
-        $key = $config->minio_access_key ?: config('filesystems.disks.minio.key', 'root');
-        $secret = $config->minio_secret_key ?: config('filesystems.disks.minio.secret', 'localminio');
+        $cfg = AuthConfig::current()->resolveMinioConfig();
 
         $client = new S3Client([
             'version' => 'latest',
-            'region' => $region,
-            'endpoint' => $endpoint,
-            'use_path_style_endpoint' => true,
+            'region' => $cfg['region'] ?: 'us-east-1',
+            'endpoint' => $cfg['endpoint'],
+            'use_path_style_endpoint' => $cfg['use_path_style'],
             'credentials' => [
-                'key' => (string) $key,
-                'secret' => (string) $secret,
+                'key' => $cfg['key'],
+                'secret' => $cfg['secret'],
             ],
             'http' => ['timeout' => 10, 'connect_timeout' => 5],
         ]);
 
-        return [$client, $bucket];
+        return [$client, $cfg['bucket']];
     }
 
     private function uploadToMinio(UploadedFile $file, string $nomerInduk): string

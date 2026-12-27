@@ -1380,12 +1380,9 @@
         }
 
         async function handleQrDetected(idQr) {
-            if (!idQr || gateState !== 'standby') return;
-
-            if (deviceConfig.is_face_active && deviceConfig.is_qr_active) {
-                pendingQrForMulti = idQr;
-                document.getElementById('camera-hint').textContent = `QR Terbaca (${idQr}) — posisikan wajah di oval tengah`;
-                showModernToast('QR terbaca. Posisikan wajah di oval untuk verifikasi.', 'info');
+            if (!idQr) return;
+            if (gateState !== 'standby') {
+                showModernToast('Aktifkan switch Standby terlebih dahulu untuk melakukan absensi.', 'warning');
                 return;
             }
 

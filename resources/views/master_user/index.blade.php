@@ -316,12 +316,12 @@
 </dialog>
 
 <dialog id="modal-qr-card" closedby="any" aria-labelledby="qr-card-modal-title" style="max-width: 400px;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="dialog-header">
         <h1 id="qr-card-modal-title" class="h6 fw-bold mb-0">Kartu Identitas QR</h1>
         <button type="button" command="close" commandfor="modal-qr-card" class="btn btn-sm btn-outline-secondary" autofocus aria-label="Tutup">✕</button>
     </div>
 
-    <div class="d-flex justify-content-center mb-3">
+    <div class="dialog-body d-flex justify-content-center py-3">
         <div id="vertical-id-card" class="position-relative overflow-hidden shadow"
              style="width:275px;height:425px;aspect-ratio:55/85;border-radius:16px;background:#ffffff;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #cbd5e1;">
             <!-- Top Curved Header -->
@@ -331,7 +331,7 @@
                         <img id="card-logo-img" src="{{ asset('assets/logo.png') }}" alt="Logo" style="width:34px;height:34px;object-fit:contain;">
                         <div>
                             <div class="fw-bold" style="font-size:11px;line-height:1.2;">SMK My School</div>
-                            <div style="font-size:8px;letter-spacing:0.8px;color:#cbd5e1;">ISLAMIC SCHOOL</div>
+                            <div style="font-size:8px;letter-spacing:0.8px;color:#cbd5e1;">SISTEM ABSENSI</div>
                         </div>
                     </div>
                     <span id="card-group-badge" class="badge bg-primary" style="font-size:9px;">-</span>
@@ -356,7 +356,7 @@
         </div>
     </div>
 
-    <div class="d-flex justify-content-center gap-2">
+    <div class="dialog-footer justify-content-center">
         <button id="btn-save-id-card" type="button" class="btn btn-primary btn-sm fw-semibold px-3">Simpan ID Card (PNG)</button>
         <button type="button" command="close" commandfor="modal-qr-card" class="btn btn-outline-secondary btn-sm px-3">Tutup</button>
     </div>
@@ -444,7 +444,7 @@
         ctx.fillText('SMK My School', 130, 66);
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '18px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('ISLAMIC SCHOOL', 130, 96);
+        ctx.fillText('SISTEM ABSENSI', 130, 96);
 
         // Group badge
         const badgeText = currentCard.group || '-';

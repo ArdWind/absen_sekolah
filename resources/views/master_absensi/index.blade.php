@@ -22,7 +22,7 @@
     @include('partials.table-search', ['action' => route('v1.master-absensi.index'), 'placeholder' => 'Cari nama, nomor induk, grup/kelas, tanggal, metode, atau status...'])
 
     <div tabindex="0" role="region" aria-label="Tabel Master Absensi" class="table-wrapper mb-3">
-        <table class="modern-table">
+        <table class="modern-table table-sm" style="font-size:.86rem;">
             <thead>
                 <tr>
                     <th>Aksi</th>

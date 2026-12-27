@@ -36,7 +36,7 @@
         <div class="logo-area">
             <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK My School">
             <h3>SMK My School</h3>
-            <p>ISLAMIC SCHOOL</p>
+            <p>SISTEM ABSENSI</p>
         </div>
 
         <nav class="sidebar-nav flex-grow-1 mt-2" aria-label="Menu Utama">

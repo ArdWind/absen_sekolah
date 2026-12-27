@@ -351,27 +351,35 @@ class AuthConfigController extends Controller
             abort(400, 'Key file tidak valid.');
         }
 
-        ['client' => $client, 'bucket' => $bucket] = $this->buildMinioClient();
-        $obj = $client->getObject(['Bucket' => $bucket, 'Key' => $key]);
-        $filename = basename($key) ?: 'file';
-        $contentType = (string) ($obj['ContentType'] ?? 'application/octet-stream');
-        $disposition = $asAttachment ? 'attachment' : 'inline';
+        try {
+            ['client' => $client, 'bucket' => $bucket] = $this->buildMinioClient();
+            $obj = $client->getObject(['Bucket' => $bucket, 'Key' => $key]);
+            $filename = basename($key) ?: 'file';
+            $contentType = (string) ($obj['ContentType'] ?? 'application/octet-stream');
+            $disposition = $asAttachment ? 'attachment' : 'inline';
 
-        return response((string) $obj['Body'], 200, [
-            'Content-Type' => $contentType,
-            'Content-Disposition' => $disposition.'; filename="'.addslashes($filename).'"',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+            return response((string) $obj['Body'], 200, [
+                'Content-Type' => $contentType,
+                'Content-Disposition' => $disposition.'; filename="'.addslashes($filename).'"',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (\Throwable $e) {
+            return back()->withErrors([
+                'minio' => 'File tidak dapat diakses (file tidak ditemukan di MinIO atau koneksi terputus): '.$e->getMessage(),
+            ]);
+        }
     }
 
     public function minioBackup(Request $request)
     {
         $prefix = ltrim((string) $request->query('prefix', ''), '/');
-        ['client' => $client, 'bucket' => $bucket] = $this->buildMinioClient();
 
-        if (! $client->doesBucketExist($bucket)) {
-            return back()->withErrors(['minio' => "Bucket '{$bucket}' belum ada di MinIO."]);
-        }
+        try {
+            ['client' => $client, 'bucket' => $bucket] = $this->buildMinioClient();
+
+            if (! $client->doesBucketExist($bucket)) {
+                return back()->withErrors(['minio' => "Bucket '{$bucket}' belum ada di MinIO."]);
+            }
 
         $zipPath = tempnam(sys_get_temp_dir(), 'minio_backup_').'.zip';
         $zip = new \ZipArchive();
@@ -408,7 +416,12 @@ class AuthConfigController extends Controller
 
         $downloadName = 'backup-minio-'.preg_replace('/[^a-zA-Z0-9_-]/', '-', $bucket).'-'.now()->format('Ymd-His').'.zip';
 
-        return response()->download($zipPath, $downloadName)->deleteFileAfterSend(true);
+            return response()->download($zipPath, $downloadName)->deleteFileAfterSend(true);
+        } catch (\Throwable $e) {
+            return back()->withErrors([
+                'minio' => 'Gagal membuat backup ZIP MinIO (koneksi terputus atau file bermasalah): '.$e->getMessage(),
+            ]);
+        }
     }
 
     public function testEmail(Request $request): JsonResponse

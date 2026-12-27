@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendIzinNotificationJob;
 use App\Models\MasterAbsensi;
 use App\Models\PermohonanIzin;
 use App\Traits\LogsActivity;
@@ -100,6 +101,12 @@ class ApproveIzinController extends Controller
 
         self::logAudit('APPROVE_IZIN', "Menyetujui izin {$permohonanIzin->nama_user} ({$permohonanIzin->izin_tanggal->toDateString()})");
 
+        if (app()->environment('local')) {
+            SendIzinNotificationJob::dispatchSync($permohonanIzin->uid, 'approved');
+        } else {
+            SendIzinNotificationJob::dispatch($permohonanIzin->uid, 'approved');
+        }
+
         return back()->with('success', 'Permohonan izin disetujui dan tercatat ke Master Absensi.');
     }
 
@@ -121,6 +128,12 @@ class ApproveIzinController extends Controller
         ]);
 
         self::logAudit('REJECT_IZIN', "Menolak izin {$permohonanIzin->nama_user} ({$permohonanIzin->izin_tanggal->toDateString()}): {$data['reject_reason']}");
+
+        if (app()->environment('local')) {
+            SendIzinNotificationJob::dispatchSync($permohonanIzin->uid, 'rejected');
+        } else {
+            SendIzinNotificationJob::dispatch($permohonanIzin->uid, 'rejected');
+        }
 
         return back()->with('success', 'Permohonan izin ditolak.');
     }
