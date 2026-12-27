@@ -98,10 +98,18 @@ services:
     volumes:
       - insightface_models:/root/.insightface
 
-  cloudflared:
-    image: cloudflare/cloudflared:latest
+  caddy:
+    image: caddy:alpine
     restart: unless-stopped
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-absen.ardwind.my.id}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
       - nginx
 
@@ -111,3 +119,5 @@ volumes:
   redis_data:
   minio_data:
   insightface_models:
+  caddy_data:
+  caddy_config:
