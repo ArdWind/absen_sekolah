@@ -29,6 +29,7 @@ class DeviceController extends Controller
             'is_face_active' => $devCfg?->is_face_active ?? $config->is_face_active,
             'is_qr_active' => $devCfg?->is_qr_active ?? $config->is_qr_active,
             'is_finger_active' => $config->is_finger_active,
+            'is_emoney_active' => $devCfg?->is_emoney_active ?? $config->is_emoney_active,
             'jam_masuk_batas' => $devCfg?->jam_masuk_batas ?? $config->jam_masuk_batas,
             'jam_pulang_mulai' => $devCfg?->jam_pulang_mulai ?? $config->jam_pulang_mulai,
         ]);
@@ -76,6 +77,7 @@ class DeviceController extends Controller
             'kelas' => $u->kelas ? $u->kelas->nama_kelas.' '.$u->kelas->jurusan : '-',
             'id_face' => $u->id_face,
             'id_qr' => $u->id_qr,
+            'has_emoney' => ! empty($u->id_emoney),
         ]);
 
         return response()->json(['users' => $users]);
@@ -162,14 +164,73 @@ class DeviceController extends Controller
         ]);
     }
 
+    public function registerEmoney(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'user_uid' => ['required', 'exists:master_users,uid'],
+            'id_emoney' => ['required', 'string', 'max:100'],
+        ]);
+
+        $uidCard = strtoupper(trim($data['id_emoney']));
+        if ($uidCard === '') {
+            return response()->json(['message' => 'UID ID Card tidak valid.'], 422);
+        }
+
+        $user = MasterUser::findOrFail($data['user_uid']);
+
+        $duplicate = MasterUser::where('id_emoney', $uidCard)
+            ->where('uid', '!=', $user->uid)
+            ->first();
+        if ($duplicate) {
+            return response()->json([
+                'message' => "ID Card ini sudah terdaftar pada {$duplicate->nama_lengkap} ({$duplicate->nomer_induk}).",
+            ], 422);
+        }
+
+        $user->update(['id_emoney' => $uidCard]);
+
+        self::logAudit(
+            'REGISTER_EMONEY',
+            "Mendaftarkan ID Card untuk {$user->nama_lengkap} ({$user->nomer_induk})."
+        );
+
+        return response()->json([
+            'message' => "ID Card berhasil didaftarkan untuk {$user->nama_lengkap}.",
+            'has_emoney' => true,
+        ]);
+    }
+
     public function testScan(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'type' => ['required', 'in:face,qr'],
+            'type' => ['required', 'in:face,qr,emoney'],
             'id_qr' => ['nullable', 'string'],
+            'id_emoney' => ['nullable', 'string'],
             'image_base64' => ['nullable', 'string'],
+            'challenge_frames_base64' => ['nullable', 'array'],
             'liveness_enabled' => ['nullable', 'boolean'],
         ]);
+
+        if ($data['type'] === 'emoney') {
+            $emoney = strtoupper(trim((string) ($data['id_emoney'] ?? '')));
+            if ($emoney === '') {
+                return response()->json(['matched' => false, 'message' => 'UID ID Card kosong.'], 422);
+            }
+            $user = MasterUser::with(['kelas', 'userGroup'])->where('id_emoney', $emoney)->first();
+            if (! $user) {
+                return response()->json(['matched' => false, 'message' => 'ID Card tidak terdaftar.'], 404);
+            }
+
+            return response()->json([
+                'matched' => true,
+                'message' => "ID Card Cocok: {$user->nama_lengkap} ({$user->nomer_induk})",
+                'user' => [
+                    'nomer_induk' => $user->nomer_induk,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'kelas' => $user->kelas ? $user->kelas->nama_kelas.' '.$user->kelas->jurusan : ($user->userGroup?->user_group ?? '-'),
+                ],
+            ]);
+        }
 
         if ($data['type'] === 'qr') {
             $qr = trim((string) ($data['id_qr'] ?? ''));
@@ -214,6 +275,7 @@ class DeviceController extends Controller
                 rtrim(config('absensi.face_service_url'), '/').'/match',
                 [
                     'image_base64' => $data['image_base64'],
+                    'challenge_frames_base64' => $data['challenge_frames_base64'] ?? null,
                     'candidates' => $candidates,
                     'threshold' => config('absensi.face_match_threshold', 0.45),
                     'liveness_enabled' => $request->boolean('liveness_enabled', true),
@@ -274,6 +336,31 @@ class DeviceController extends Controller
         return $this->recordAttendance($user, 'qr');
     }
 
+    public function scanEmoney(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'id_emoney' => ['required', 'string', 'max:100'],
+        ]);
+
+        $config = AuthConfig::current();
+        $devCfg = $request->user()?->deviceConfig;
+        $isActive = (bool) ($devCfg?->is_emoney_active ?? $config->is_emoney_active);
+
+        if (! $isActive) {
+            return response()->json(['message' => 'Metode absensi ID Card sedang dinonaktifkan.'], 503);
+        }
+
+        $user = MasterUser::with(['kelas', 'userGroup'])
+            ->where('id_emoney', strtoupper(trim($data['id_emoney'])))
+            ->first();
+
+        if (! $user) {
+            return response()->json(['message' => 'ID Card tidak terdaftar.'], 404);
+        }
+
+        return $this->recordAttendance($user, 'emoney');
+    }
+
     public function checkFacePosition(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -304,6 +391,7 @@ class DeviceController extends Controller
     {
         $data = $request->validate([
             'image_base64' => ['required', 'string'],
+            'challenge_frames_base64' => ['nullable', 'array'],
             'id_qr' => ['nullable', 'string'],
             'liveness_enabled' => ['nullable', 'boolean'],
         ]);
@@ -348,6 +436,7 @@ class DeviceController extends Controller
                 rtrim(config('absensi.face_service_url'), '/').'/match',
                 [
                     'image_base64' => $data['image_base64'],
+                    'challenge_frames_base64' => $data['challenge_frames_base64'] ?? null,
                     'candidates' => $candidates,
                     'threshold' => config('absensi.face_match_threshold', 0.45),
                     'liveness_enabled' => $request->boolean('liveness_enabled', true),

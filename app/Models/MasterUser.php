@@ -33,6 +33,7 @@ class MasterUser extends Authenticatable
         'id_face',
         'id_qr',
         'id_finger',
+        'id_emoney',
         'notif_mail',
         'notif_wa',
     ];

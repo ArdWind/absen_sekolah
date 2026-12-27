@@ -68,7 +68,7 @@ def check_liveness(img: np.ndarray, bbox: np.ndarray) -> tuple[float, str]:
 
     gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-    sharpness_score = min(1.0, lap_var / 80.0)
+    sharpness_score = min(1.0, lap_var / 45.0)
 
     ycrcb = cv2.cvtColor(crop, cv2.COLOR_BGR2YCrCb)
     cr_std = float(np.std(ycrcb[:, :, 1]))
@@ -85,13 +85,13 @@ def check_liveness(img: np.ndarray, bbox: np.ndarray) -> tuple[float, str]:
     high_band = mag[(dist > 32) & (dist <= 60)]
     hf_ratio = float(np.mean(high_band) / (np.mean(mid_band) + 1e-6))
     # Phone screens photographed by webcams exhibit elevated high-frequency periodic energy
-    moire_penalty = max(0.0, min(0.55, (hf_ratio - 0.72) * 2.4))
+    moire_penalty = max(0.0, min(0.40, (hf_ratio - 0.88) * 2.0))
 
     # 4. Specular screen glare / backlight clipping
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
     glare_mask = (hsv[:, :, 2] > 240) & (hsv[:, :, 1] < 35)
     glare_ratio = float(np.mean(glare_mask))
-    glare_penalty = max(0.0, min(0.45, (glare_ratio - 0.035) * 4.0))
+    glare_penalty = max(0.0, min(0.35, (glare_ratio - 0.08) * 3.0))
 
     # 5. Surrounding bezel / rectangular phone frame edge check
     pad_x = int((x2 - x1) * 0.35)
@@ -103,18 +103,17 @@ def check_liveness(img: np.ndarray, bbox: np.ndarray) -> tuple[float, str]:
     lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=45, minLineLength=max(30, int(outer.shape[0] * 0.35)), maxLineGap=8)
     hv_lines = 0
     if lines is not None:
-        for ln in lines:
-            lx1, ly1, lx2, ly2 = ln[0]
+        for lx1, ly1, lx2, ly2 in np.asarray(lines).reshape(-1, 4):
             angle = abs(np.degrees(np.arctan2(ly2 - ly1, lx2 - lx1)))
             if angle < 8 or angle > 172 or (82 < angle < 98):
                 hv_lines += 1
-    bezel_penalty = min(0.45, hv_lines * 0.12)
+    bezel_penalty = min(0.30, max(0, hv_lines - 3) * 0.10)
 
     base_score = 0.55 * sharpness_score + 0.45 * chroma_score
     final_score = max(0.0, round(base_score - moire_penalty - glare_penalty - bezel_penalty, 4))
 
     reason = "OK"
-    if final_score < 0.55:
+    if final_score < 0.32:
         if bezel_penalty >= 0.24:
             reason = "Terdeteksi bingkai layar/foto di sekitar wajah."
         elif moire_penalty >= 0.20:
@@ -127,6 +126,38 @@ def check_liveness(img: np.ndarray, bbox: np.ndarray) -> tuple[float, str]:
     return final_score, reason
 
 
+def compute_eye_openness(img: np.ndarray, kps: Optional[np.ndarray]) -> float:
+    """
+    Estimate eye openness from left/right eye crops centered at kps[0] and kps[1].
+    Open eyes have strong dark-pupil vs bright-sclera contrast; closed eyes (blink)
+    have uniform eyelid luminance with much lower contrast and dark-pixel ratio.
+    """
+    if kps is None or len(kps) < 2:
+        return 0.0
+    h, w = img.shape[:2]
+    le_x, le_y = float(kps[0][0]), float(kps[0][1])
+    re_x, re_y = float(kps[1][0]), float(kps[1][1])
+    eye_dist = max(12.0, float(np.hypot(re_x - le_x, re_y - le_y)))
+
+    half_w = max(6, int(eye_dist * 0.18))
+    half_h = max(4, int(eye_dist * 0.11))
+
+    scores = []
+    for ex, ey in ((int(le_x), int(le_y)), (int(re_x), int(re_y))):
+        x1, y1 = max(0, ex - half_w), max(0, ey - half_h)
+        x2, y2 = min(w, ex + half_w), min(h, ey + half_h)
+        crop = img[y1:y2, x1:x2]
+        if crop.size == 0 or crop.shape[0] < 4 or crop.shape[1] < 6:
+            continue
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        p10, p90 = np.percentile(gray, [10, 90])
+        contrast = float(p90 - p10)
+        std_val = float(np.std(gray))
+        scores.append(0.6 * contrast + 0.4 * std_val)
+
+    return float(np.mean(scores)) if scores else 0.0
+
+
 def extract_single_face(img: np.ndarray, liveness_enabled: bool = True):
     fa = get_face_app()
     faces = fa.get(img)
@@ -134,14 +165,20 @@ def extract_single_face(img: np.ndarray, liveness_enabled: bool = True):
         raise HTTPException(status_code=422, detail="Wajah tidak terdeteksi di kamera.")
     # Pick largest face
     face = max(faces, key=lambda f: (f.bbox[2] - f.bbox[0]) * (f.bbox[3] - f.bbox[1]))
-    liveness, reason = check_liveness(img, face.bbox)
-    if liveness_enabled and liveness < 0.55:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Liveness check gagal (skor {liveness:.2f}): {reason}",
-        )
+    if liveness_enabled:
+        liveness, reason = check_liveness(img, face.bbox)
+        logger.info("Liveness passive score=%.4f reason=%s", liveness, reason)
+        if liveness < 0.32:
+            logger.warning("422 passive liveness: score=%.4f reason=%s", liveness, reason)
+            raise HTTPException(
+                status_code=422,
+                detail=f"Liveness check gagal (skor {liveness:.2f}): {reason}",
+            )
+    else:
+        liveness = 1.0
     emb = face.normed_embedding.astype(float).tolist()
-    return emb, liveness
+    eye_score = compute_eye_openness(img, getattr(face, "kps", None))
+    return emb, liveness, eye_score
 
 
 class ExtractRequest(BaseModel):
@@ -155,6 +192,7 @@ class CandidateEmbedding(BaseModel):
 
 class MatchRequest(BaseModel):
     image_base64: str
+    challenge_frames_base64: Optional[List[str]] = None
     candidates: List[CandidateEmbedding]
     threshold: float = 0.45
     liveness_enabled: bool = True
@@ -209,7 +247,7 @@ def check_position(req: ExtractRequest):
 @app.post("/extract")
 def extract(req: ExtractRequest):
     img = decode_base64_image(req.image_base64)
-    emb, liveness = extract_single_face(img)
+    emb, liveness, _ = extract_single_face(img, liveness_enabled=False)
     return {"embedding": emb, "liveness_score": liveness}
 
 
@@ -219,9 +257,56 @@ def match(req: MatchRequest):
         raise HTTPException(status_code=400, detail="Daftar kandidat embedding kosong.")
 
     img = decode_base64_image(req.image_base64)
-    probe, liveness = extract_single_face(img, liveness_enabled=req.liveness_enabled)
+    probe, liveness, eye1 = extract_single_face(img, liveness_enabled=req.liveness_enabled)
     probe_vec = np.array(probe, dtype=np.float32)
     probe_unit = probe_vec / (np.linalg.norm(probe_vec) + 1e-8)
+
+    if req.liveness_enabled:
+        frames = req.challenge_frames_base64 or []
+        if len(frames) < 2:
+            logger.warning("422 blink liveness: len(frames)=%d < 2", len(frames))
+            raise HTTPException(
+                status_code=422,
+                detail="Liveness gagal: silakan kedipkan mata saat pemindaian.",
+            )
+        eye_scores = [eye1]
+        for f_b64 in frames[:8]:
+            try:
+                img_f = decode_base64_image(f_b64)
+                emb_f, _, eye_f = extract_single_face(img_f, liveness_enabled=False)
+                vec_f = np.array(emb_f, dtype=np.float32)
+                unit_f = vec_f / (np.linalg.norm(vec_f) + 1e-8)
+                sim_f = float(np.dot(probe_unit, unit_f))
+                if sim_f < 0.35:
+                    logger.warning("422 blink liveness: face changed sim_f=%.4f", sim_f)
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Liveness gagal: wajah berubah saat verifikasi kedipan.",
+                    )
+                eye_scores.append(eye_f)
+            except HTTPException as exc:
+                if "wajah berubah" in str(exc.detail).lower():
+                    raise
+                # During a blink, detector confidence can dip briefly; ignore single missed frame
+                continue
+
+        if len(eye_scores) < 2:
+            logger.warning("422 blink liveness: len(eye_scores)=%d < 2 (frames=%d)", len(eye_scores), len(frames))
+            raise HTTPException(
+                status_code=422,
+                detail="Liveness gagal: wajah tidak stabil di depan kamera.",
+            )
+
+        max_eye = max(eye_scores)
+        min_eye = min(eye_scores)
+        blink_drop = (max_eye - min_eye) / max(1e-5, max_eye)
+        logger.info("Liveness blink_drop=%.4f (max=%.2f, min=%.2f, frames=%d)", blink_drop, max_eye, min_eye, len(eye_scores))
+        if blink_drop < 0.06:
+            logger.warning("422 blink liveness failed: blink_drop=%.4f", blink_drop)
+            raise HTTPException(
+                status_code=422,
+                detail="Liveness gagal: tidak terdeteksi kedipan mata (foto/layar ditolak).",
+            )
 
     valid_uids = []
     valid_vecs = []

@@ -1,7 +1,7 @@
 {
-  "name": "Absensi Kiosk Biometrik & QR",
-  "short_name": "Absensi Kiosk",
-  "start_url": "/kiosk",
+  "name": "Sistem Absensi Sekolah",
+  "short_name": "Absensi Sekolah",
+  "start_url": "/v1/kiosk",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#2563eb",

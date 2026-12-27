@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'General Config — SMK AL-MANAR')
+@section('title', 'General Config — SMK My School')
 
 @section('content')
 <div class="mb-4">
@@ -12,7 +12,7 @@
     <ul class="nav nav-tabs mb-4" id="generalConfigTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link fw-semibold {{ $activeTab === 'kiosk' ? 'active' : '' }}" id="tab-btn-kiosk" data-bs-toggle="tab" data-bs-target="#tab-kiosk" type="button" role="tab">
-                Kiosk &amp; Umum
+                Absensi &amp; Umum
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -66,19 +66,25 @@
                             </div>
 
                             <div class="row g-3">
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-white">
                                         <span class="fw-semibold small">Face Recognition</span>
                                         <input type="checkbox" switch name="is_face_active" value="1" @checked($config->is_face_active)>
                                     </label>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-white">
                                         <span class="fw-semibold small">QR ID Card</span>
                                         <input type="checkbox" switch name="is_qr_active" value="1" @checked($config->is_qr_active)>
                                     </label>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
+                                    <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-white">
+                                        <span class="fw-semibold small">ID Card</span>
+                                        <input type="checkbox" switch name="is_emoney_active" value="1" @checked($config->is_emoney_active)>
+                                    </label>
+                                </div>
+                                <div class="col-md-3">
                                     <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-white opacity-50">
                                         <span class="fw-semibold small">Fingerprint (Coming Soon)</span>
                                         <input type="checkbox" switch name="is_finger_active" value="1" disabled>
@@ -88,8 +94,8 @@
                         </div>
 
                         <div class="mb-3">
-                            <h5 class="fw-bold mb-1">Pengaturan Perangkat Kiosk</h5>
-                            <p class="text-muted small mb-0">Atur metode, PIN, dan jam operasional untuk setiap perangkat Kiosk.</p>
+                            <h5 class="fw-bold mb-1">Pengaturan Perangkat Absensi</h5>
+                            <p class="text-muted small mb-0">Atur metode, PIN, dan jam operasional untuk setiap perangkat absensi.</p>
                         </div>
 
                         @forelse($kioskDevices as $device)
@@ -104,23 +110,29 @@
                                 </div>
 
                                 <div class="row g-3 mb-3">
-                                    <div class="col-md-6">
+                                    <div class="col-md-4">
                                         <label class="d-flex align-items-center justify-content-between p-2 px-3 border rounded bg-light">
                                             <span class="fw-semibold small">Face Recognition ({{ $device->nomer_induk }})</span>
                                             <input type="checkbox" switch name="device_configs[{{ $device->uid }}][is_face_active]" value="1" @checked($dCfg ? $dCfg->is_face_active : $config->is_face_active)>
                                         </label>
                                     </div>
-                                    <div class="col-md-6">
+                                    <div class="col-md-4">
                                         <label class="d-flex align-items-center justify-content-between p-2 px-3 border rounded bg-light">
                                             <span class="fw-semibold small">QR ID Card ({{ $device->nomer_induk }})</span>
                                             <input type="checkbox" switch name="device_configs[{{ $device->uid }}][is_qr_active]" value="1" @checked($dCfg ? $dCfg->is_qr_active : $config->is_qr_active)>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="d-flex align-items-center justify-content-between p-2 px-3 border rounded bg-light">
+                                            <span class="fw-semibold small">ID Card ({{ $device->nomer_induk }})</span>
+                                            <input type="checkbox" switch name="device_configs[{{ $device->uid }}][is_emoney_active]" value="1" @checked($dCfg ? $dCfg->is_emoney_active : $config->is_emoney_active)>
                                         </label>
                                     </div>
                                 </div>
 
                                 <div class="row g-3">
                                     <div class="col-md-4">
-                                        <label class="form-label small fw-semibold">PIN Kiosk Ini</label>
+                                        <label class="form-label small fw-semibold">PIN Perangkat Ini</label>
                                         <input name="device_configs[{{ $device->uid }}][kiosk_pin]" type="text" class="form-control form-control-sm" value="{{ $dCfg?->kiosk_pin ?? $config->kiosk_pin }}" placeholder="Kosong = ikut default">
                                     </div>
                                     <div class="col-md-4">
@@ -220,7 +232,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label for="mail_from_name" class="form-label small fw-semibold">From Name</label>
-                                <input id="mail_from_name" name="mail_from_name" type="text" class="form-control" value="{{ old('mail_from_name', $config->mail_from_name ?? 'SMK AL-MANAR') }}">
+                                <input id="mail_from_name" name="mail_from_name" type="text" class="form-control" value="{{ old('mail_from_name', $config->mail_from_name ?? 'SMK My School') }}">
                             </div>
                         </div>
 
@@ -285,7 +297,7 @@
                                         <input type="radio" name="app_mode" value="online" class="form-check-input mt-0" @checked(! $config->is_maintenance)>
                                         <span class="fw-bold text-success">Mode Online (Fungsi Full)</span>
                                     </div>
-                                    <p class="text-muted small mb-0">Seluruh pengguna (Admin, TU, Wali Kelas, Kepsek, Murid, dan Kiosk Device) dapat mengakses sistem secara penuh.</p>
+                                    <p class="text-muted small mb-0">Seluruh pengguna (Admin, TU, Wali Kelas, Kepsek, Murid, dan Perangkat Absensi) dapat mengakses sistem secara penuh.</p>
                                 </label>
                             </div>
                             <div class="col-md-6">

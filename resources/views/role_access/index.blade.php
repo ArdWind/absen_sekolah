@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Role Access Matrix — SMK AL-MANAR')
+@section('title', 'Role Access Matrix — SMK My School')
 
 @section('content')
 <div class="mb-4">

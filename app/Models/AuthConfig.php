@@ -10,6 +10,7 @@ class AuthConfig extends BaseModel
         'is_face_active',
         'is_qr_active',
         'is_finger_active',
+        'is_emoney_active',
         'is_notif_email',
         'is_notif_wa',
         'wa_api_url',
@@ -38,6 +39,7 @@ class AuthConfig extends BaseModel
         'is_face_active' => 'boolean',
         'is_qr_active' => 'boolean',
         'is_finger_active' => 'boolean',
+        'is_emoney_active' => 'boolean',
         'is_notif_email' => 'boolean',
         'is_notif_wa' => 'boolean',
         'minio_use_path_style' => 'boolean',
@@ -52,6 +54,7 @@ class AuthConfig extends BaseModel
             'is_face_active' => true,
             'is_qr_active' => true,
             'is_finger_active' => false,
+            'is_emoney_active' => false,
             'is_notif_email' => false,
             'is_notif_wa' => false,
             'kiosk_pin' => '123456',
@@ -66,7 +69,7 @@ class AuthConfig extends BaseModel
             'mail_host' => 'mailpit',
             'mail_port' => 1025,
             'mail_from_address' => 'absensi@sekolah.sch.id',
-            'mail_from_name' => 'SMK AL-MANAR',
+            'mail_from_name' => 'SMK My School',
         ]);
     }
 }

@@ -99,9 +99,10 @@ class AuthConfigController extends Controller
 
         $isFace = $request->boolean('is_face_active');
         $isQr = $request->boolean('is_qr_active');
+        $isEmoney = $request->boolean('is_emoney_active');
 
-        if (! $isFace && ! $isQr) {
-            return back()->withErrors(['method' => 'Minimal satu metode absensi (Face Recognition atau QR ID Card) harus aktif.']);
+        if (! $isFace && ! $isQr && ! $isEmoney) {
+            return back()->withErrors(['method' => 'Minimal satu metode absensi (Face Recognition, QR ID Card, atau ID Card) harus aktif.']);
         }
 
         $config = AuthConfig::current();
@@ -109,6 +110,7 @@ class AuthConfigController extends Controller
             'is_face_active' => $isFace,
             'is_qr_active' => $isQr,
             'is_finger_active' => false,
+            'is_emoney_active' => $isEmoney,
             'is_notif_email' => $request->boolean('is_notif_email'),
             'is_notif_wa' => $request->boolean('is_notif_wa'),
             'wa_api_url' => $validated['wa_api_url'] ?? null,
@@ -147,6 +149,7 @@ class AuthConfigController extends Controller
                     'jam_pulang_mulai' => ! empty($dCfg['jam_pulang_mulai']) ? $dCfg['jam_pulang_mulai'] : null,
                     'is_face_active' => isset($dCfg['is_face_active']) ? (bool) $dCfg['is_face_active'] : false,
                     'is_qr_active' => isset($dCfg['is_qr_active']) ? (bool) $dCfg['is_qr_active'] : false,
+                    'is_emoney_active' => isset($dCfg['is_emoney_active']) ? (bool) $dCfg['is_emoney_active'] : false,
                 ]
             );
         }
@@ -154,9 +157,10 @@ class AuthConfigController extends Controller
         self::logAudit(
             'UPDATE_GENERAL_CONFIG',
             sprintf(
-                'Memperbarui General Config (Face: %s, QR: %s, Email: %s, WA: %s)',
+                'Memperbarui General Config (Face: %s, QR: %s, E-Money: %s, Email: %s, WA: %s)',
                 $isFace ? 'ON' : 'OFF',
                 $isQr ? 'ON' : 'OFF',
+                $isEmoney ? 'ON' : 'OFF',
                 $config->is_notif_email ? 'ON' : 'OFF',
                 $config->is_notif_wa ? 'ON' : 'OFF'
             )
@@ -239,8 +243,8 @@ class AuthConfigController extends Controller
                 'mail.from.name' => $fromName,
             ]);
 
-            Mail::raw('Ini adalah email percobaan dari General Config Sistem Absensi Kiosk.', function ($mail) use ($target) {
-                $mail->to($target)->subject('Test Koneksi SMTP — Sistem Absensi Kiosk');
+            Mail::raw('Ini adalah email percobaan dari General Config Sistem Absensi Sekolah.', function ($mail) use ($target) {
+                $mail->to($target)->subject('Test Koneksi SMTP — Sistem Absensi Sekolah');
             });
 
             self::logAudit('TEST_EMAIL', "Uji kirim email SMTP ke {$target} berhasil.");
@@ -273,7 +277,7 @@ class AuthConfigController extends Controller
                 ->withToken((string) $token)
                 ->post($url, [
                     'target' => $target,
-                    'message' => 'Test koneksi WhatsApp Gateway dari Sistem Absensi Kiosk.',
+                    'message' => 'Test koneksi WhatsApp Gateway dari Sistem Absensi Sekolah.',
                 ]);
 
             self::logAudit('TEST_WA', "Uji koneksi WhatsApp Gateway ({$url}) -> HTTP {$res->status()}.");

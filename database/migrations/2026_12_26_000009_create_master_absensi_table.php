@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('master_absensi', function (Blueprint $table) {
             $table->char('uid', 36)->primary();
             $table->string('nomer_induk', 50)->index();
-            $table->enum('absen_via', ['face', 'qr', 'face_qr', 'fingerprint', 'manual'])->default('face');
+            $table->enum('absen_via', ['face', 'qr', 'face_qr', 'fingerprint', 'emoney', 'manual'])->default('face');
             $table->date('tanggal')->index();
             $table->time('jam_masuk')->nullable();
             $table->time('jam_keluar')->nullable();

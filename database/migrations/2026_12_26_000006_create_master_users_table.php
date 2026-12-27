@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('id_face', 64)->nullable();
             $table->string('id_qr', 100)->unique();
             $table->string('id_finger', 64)->nullable();
+            $table->string('id_emoney', 100)->nullable()->unique();
             $table->string('notif_mail', 150)->nullable();
             $table->string('notif_wa', 30)->nullable();
             $table->rememberToken();

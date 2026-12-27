@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Master Absensi — SMK AL-MANAR')
+@section('title', 'Master Absensi — SMK My School')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h3 class="fw-bold text-dark mb-1">Master Absensi &amp; Laporan</h3>
-        <p class="text-muted small mb-0">Riwayat kehadiran dari Kiosk dan input koreksi presensi.</p>
+        <p class="text-muted small mb-0">Riwayat kehadiran dari mesin absensi dan input koreksi presensi.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         @canMenu('master_absensi', 'read')

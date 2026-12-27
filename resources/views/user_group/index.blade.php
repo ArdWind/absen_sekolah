@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'User Group — SMK AL-MANAR')
+@section('title', 'User Group — SMK My School')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -38,7 +38,7 @@
                             'viewData' => [
                                 'Nama Grup' => $group->user_group,
                                 'Administrator' => $group->is_admin_group ? 'Ya' : 'Tidak',
-                                'Kiosk Device' => $group->is_device_group ? 'Ya' : 'Tidak',
+                                'Perangkat Absensi' => $group->is_device_group ? 'Ya' : 'Tidak',
                                 'Jumlah User' => $group->users_count,
                             ],
                             'canUpdate' => auth()->user()->hasPermission('user_group', 'update'),
@@ -58,7 +58,7 @@
                         @if($group->is_admin_group)
                             <span class="badge bg-primary">Administrator</span>
                         @elseif($group->is_device_group)
-                            <span class="badge bg-success">Kiosk Device</span>
+                            <span class="badge bg-success">Perangkat Absensi</span>
                         @else
                             <span class="badge bg-secondary">Standard User</span>
                         @endif
@@ -105,7 +105,7 @@
                     <input type="checkbox" switch name="is_admin_group" value="1">
                 </label>
                 <label class="d-flex align-items-center justify-content-between p-2 border rounded bg-light small">
-                    <span>Akun Perangkat Kiosk (Device)</span>
+                    <span>Akun Perangkat Absensi (Device)</span>
                     <input type="checkbox" switch name="is_device_group" value="1">
                 </label>
             </div>
@@ -135,7 +135,7 @@
                     <input type="checkbox" switch name="is_admin_group" value="1">
                 </label>
                 <label class="d-flex align-items-center justify-content-between p-2 border rounded bg-light small">
-                    <span>Akun Perangkat Kiosk (Device)</span>
+                    <span>Akun Perangkat Absensi (Device)</span>
                     <input type="checkbox" switch name="is_device_group" value="1">
                 </label>
             </div>

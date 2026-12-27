@@ -64,6 +64,7 @@ class MasterUserController extends Controller
                 $q->where('nomer_induk', 'like', "%{$search}%")
                     ->orWhere('nama_lengkap', 'like', "%{$search}%")
                     ->orWhere('id_qr', 'like', "%{$search}%")
+                    ->orWhere('id_emoney', 'like', "%{$search}%")
                     ->orWhere('notif_mail', 'like', "%{$search}%")
                     ->orWhereHas('userGroup', fn ($g) => $g->where('user_group', 'like', "%{$search}%"))
                     ->orWhereHas('kelas', fn ($k) => $k->where('nama_kelas', 'like', "%{$search}%")->orWhere('jurusan', 'like', "%{$search}%"));
@@ -102,6 +103,7 @@ class MasterUserController extends Controller
             'password' => ['required', 'string', 'min:4'],
             'notif_mail' => ['nullable', 'email', 'max:150'],
             'notif_wa' => ['nullable', 'string', 'max:30'],
+            'id_emoney' => ['nullable', 'string', 'max:100', Rule::unique('master_users', 'id_emoney')->where('is_delete', false)],
         ]);
 
         $user = MasterUser::create([
@@ -112,6 +114,7 @@ class MasterUserController extends Controller
             'jenis_kelamin' => $data['jenis_kelamin'] ?? null,
             'password' => Hash::make($data['password']),
             'id_qr' => 'QR-'.strtoupper(Str::random(10)),
+            'id_emoney' => ! empty($data['id_emoney']) ? strtoupper(trim($data['id_emoney'])) : null,
             'notif_mail' => $data['notif_mail'] ?? null,
             'notif_wa' => $data['notif_wa'] ?? null,
         ]);
@@ -132,6 +135,7 @@ class MasterUserController extends Controller
             'password' => ['nullable', 'string', 'min:4'],
             'notif_mail' => ['nullable', 'email', 'max:150'],
             'notif_wa' => ['nullable', 'string', 'max:30'],
+            'id_emoney' => ['nullable', 'string', 'max:100', Rule::unique('master_users', 'id_emoney')->ignore($masterUser->uid, 'uid')->where('is_delete', false)],
         ]);
 
         $updateData = [
@@ -140,6 +144,7 @@ class MasterUserController extends Controller
             'nomer_induk' => $data['nomer_induk'],
             'nama_lengkap' => $data['nama_lengkap'],
             'jenis_kelamin' => $data['jenis_kelamin'] ?? null,
+            'id_emoney' => ! empty($data['id_emoney']) ? strtoupper(trim($data['id_emoney'])) : null,
             'notif_mail' => $data['notif_mail'] ?? null,
             'notif_wa' => $data['notif_wa'] ?? null,
         ];

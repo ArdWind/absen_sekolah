@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Akses Ditolak — SMK AL-MANAR</title>
+    <title>Akses Ditolak — SMK My School</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <style>
@@ -51,7 +51,7 @@
         <div class="d-flex justify-content-center gap-2">
             @auth
                 @if(auth()->user()->isDevice())
-                    <a href="{{ route('v1.kiosk.index') }}" class="btn btn-primary fw-semibold px-4">Kembali ke Kiosk</a>
+                    <a href="{{ route('v1.kiosk.index') }}" class="btn btn-primary fw-semibold px-4">Kembali ke Halaman Absensi</a>
                 @else
                     <a href="{{ route('v1.dashboard') }}" class="btn btn-primary fw-semibold px-4">Kembali ke Dashboard</a>
                 @endif

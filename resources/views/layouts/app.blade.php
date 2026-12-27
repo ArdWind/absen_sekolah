@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Sistem Presensi — SMK AL-MANAR')</title>
+    <title>@yield('title', 'Sistem Absensi Sekolah — SMK My School')</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/modern-ui.css') }}?v={{ filemtime(public_path('css/modern-ui.css')) }}">
@@ -34,8 +34,8 @@
     <!-- Desktop Sidebar -->
     <aside class="app-sidebar no-print" aria-label="Sidebar Navigasi">
         <div class="logo-area">
-            <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK AL-MANAR">
-            <h3>SMK AL-MANAR</h3>
+            <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK My School">
+            <h3>SMK My School</h3>
             <p>ISLAMIC SCHOOL</p>
         </div>
 
@@ -60,7 +60,7 @@
                 <div class="d-flex justify-content-between align-items-center p-3 border-bottom border-secondary">
                     <div class="d-flex align-items-center gap-2">
                         <img src="{{ asset('assets/logo.png') }}" alt="Logo" style="width:34px;">
-                        <span class="fw-bold small text-white">SMK AL-MANAR</span>
+                        <span class="fw-bold small text-white">SMK My School</span>
                     </div>
                     <button id="drawer-close-btn" type="button" class="btn btn-sm btn-outline-light" aria-label="Tutup menu" autofocus>✕</button>
                 </div>
@@ -86,13 +86,12 @@
         @auth
         <header class="app-topbar no-print">
             <div class="d-flex align-items-center gap-3">
-                <button id="sidebar-toggle-btn" type="button" class="btn btn-sm btn-outline-dark d-flex align-items-center gap-2" aria-label="Toggle Menu" aria-expanded="true" aria-controls="mobile-drawer">
+                <button id="sidebar-toggle-btn" type="button" class="btn btn-sm btn-outline-dark d-flex align-items-center" aria-label="Toggle Menu" aria-expanded="true" aria-controls="mobile-drawer">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
-                    <span class="small fw-semibold">Menu</span>
                 </button>
-                <span class="fw-semibold text-dark small d-none d-sm-inline">SMK AL-MANAR ISLAMIC SCHOOL</span>
+                <span class="fw-semibold text-dark small d-none d-sm-inline">SMK My School</span>
             </div>
             <span class="badge bg-light text-dark border">{{ auth()->user()->userGroup?->user_group }}</span>
         </header>

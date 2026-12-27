@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Generate ID QR Card — SMK AL-MANAR')
+@section('title', 'Generate ID QR Card — SMK My School')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 no-print">
@@ -33,7 +33,7 @@
             <img src="{{ asset('assets/logo.png') }}" alt="Logo" style="width:36px;">
             <div>
                 <div class="small text-info text-uppercase" style="font-size:10px;letter-spacing:1px;">Kartu Identitas</div>
-                <div class="fw-bold small">SMK AL-MANAR</div>
+                <div class="fw-bold small">SMK My School</div>
             </div>
         </div>
         <span class="badge bg-primary">{{ $selectedUser->userGroup?->user_group }}</span>

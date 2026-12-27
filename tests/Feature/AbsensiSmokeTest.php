@@ -19,7 +19,7 @@ class AbsensiSmokeTest extends TestCase
 
     public function test_login_page_loads(): void
     {
-        $this->get('/login')->assertStatus(200)->assertSee('Sistem Presensi Kiosk');
+        $this->get('/login')->assertStatus(200)->assertSee('Sistem Absensi Sekolah');
     }
 
     public function test_admin_can_login_and_view_dashboard_and_auth_config(): void
@@ -52,12 +52,41 @@ class AbsensiSmokeTest extends TestCase
         $this->actingAs($device)
             ->getJson('/api/v1/device/config')
             ->assertStatus(200)
-            ->assertJsonStructure(['is_face_active', 'is_qr_active', 'is_finger_active']);
+            ->assertJsonStructure(['is_face_active', 'is_qr_active', 'is_finger_active', 'is_emoney_active']);
 
         \App\Models\MasterAbsensi::where('nomer_induk', '252610002')->delete();
 
         $this->actingAs($device)
             ->postJson('/api/v1/device/scan-qr', ['id_qr' => 'QR-252610002'])
+            ->assertStatus(200)
+            ->assertJsonPath('status', 'success');
+
+        $murid = MasterUser::where('nomer_induk', '252610002')->firstOrFail();
+        \App\Models\AuthConfig::current()->update(['is_emoney_active' => true]);
+
+        $this->actingAs($device)
+            ->postJson('/api/v1/device/register-emoney', [
+                'user_uid' => $murid->uid,
+                'id_emoney' => '04:AA:BB:CC:DD:EE:01',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('has_emoney', true)
+            ->assertJsonMissingPath('id_emoney');
+
+        $this->actingAs($device)
+            ->postJson('/api/v1/device/test-scan', [
+                'type' => 'emoney',
+                'id_emoney' => '04:aa:bb:cc:dd:ee:01',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('matched', true);
+
+        \App\Models\MasterAbsensi::where('nomer_induk', '252610002')->delete();
+
+        $this->actingAs($device)
+            ->postJson('/api/v1/device/scan-emoney', [
+                'id_emoney' => '04:AA:BB:CC:DD:EE:01',
+            ])
             ->assertStatus(200)
             ->assertJsonPath('status', 'success');
     }

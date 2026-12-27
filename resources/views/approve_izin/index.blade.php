@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Approve Izin — SMK AL-MANAR')
+@section('title', 'Approve Izin — SMK My School')
 
 @section('content')
 <div class="mb-4">

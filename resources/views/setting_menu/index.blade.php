@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Setting Menu — SMK AL-MANAR')
+@section('title', 'Setting Menu — SMK My School')
 
 @push('styles')
 <style>

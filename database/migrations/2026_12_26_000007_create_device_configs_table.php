@@ -16,6 +16,7 @@ return new class extends Migration
             $table->time('jam_pulang_mulai')->nullable();
             $table->boolean('is_face_active')->nullable();
             $table->boolean('is_qr_active')->nullable();
+            $table->boolean('is_emoney_active')->nullable();
             $table->timestamps();
             $table->boolean('is_delete')->default(false)->index();
 

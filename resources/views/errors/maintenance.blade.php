@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mode Maintenance — SMK AL-MANAR</title>
+    <title>Mode Maintenance — SMK My School</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
     <style>
         body {
@@ -28,7 +28,7 @@
 </head>
 <body>
     <div class="maintenance-card">
-        <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK AL-MANAR" style="width:84px;" class="mb-3">
+        <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK My School" style="width:84px;" class="mb-3">
         <div class="badge bg-warning text-dark mb-2 px-3 py-2">MODE MAINTENANCE</div>
         <h1 class="h4 fw-bold text-dark mb-2">Sistem Sedang Dalam Pemeliharaan</h1>
         <p class="text-muted small mb-4">{{ $message }}</p>

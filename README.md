@@ -1,4 +1,4 @@
-# Sistem Absensi Kiosk Modular — SMK AL-MANAR
+# Sistem Absensi Kiosk Modular — SMK My School
 
 Sistem presensi sekolah & instansi berbasis **Laravel 12 + MySQL 8 + Redis + MinIO + Python FastAPI (InsightFace)** dengan dukungan **Face Recognition**, **QR ID Card**, **Dynamic RBAC**, **Perizinan (Approve/Reject)**, **Setting Menu Dinamis**, dan **Jadwal Mata Pelajaran**.
 

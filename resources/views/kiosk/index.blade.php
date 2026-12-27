@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <title>Kiosk Absensi — SMK AL-MANAR</title>
+    <title>Sistem Absensi Sekolah — SMK My School</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/modern-ui.css') }}">
     <style>
@@ -13,21 +13,35 @@
         .kiosk-header { background: #1d2940; border-bottom: 1px solid rgba(255,255,255,.12); }
         .kiosk-card { background: #1e293b; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; }
 
-        /* Camera Stage (aspect-ratio instead of .ratio to avoid stretching child badges) */
+        /* Camera Stage (portrait & near-fullscreen viewport fit for phone/tablet) */
         .kiosk-stage {
             position: relative;
             width: 100%;
-            aspect-ratio: 16 / 9;
+            height: calc(100dvh - 145px);
+            min-height: 460px;
+            max-height: 860px;
             background: #020617;
             border-radius: 14px;
             overflow: hidden;
             border: 1px solid rgba(255,255,255,.12);
             cursor: pointer;
         }
+        @media (min-width: 992px) {
+            .kiosk-stage {
+                height: calc(100dvh - 155px);
+                min-height: 520px;
+            }
+        }
+        #panel-register .kiosk-stage {
+            height: auto;
+            min-height: 320px;
+            max-height: 520px;
+            aspect-ratio: 4 / 3;
+        }
         .kiosk-video {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
             transform: scaleX(-1);
             display: block;
         }
@@ -71,13 +85,18 @@
             justify-content: center;
         }
         .kiosk-face-oval {
-            width: min(36%, 220px);
+            width: min(56%, 260px);
             aspect-ratio: 3 / 4;
-            border: 2.5px dashed rgba(56, 189, 248, 0.75);
+            border: 3px dashed rgba(56, 189, 248, 0.8);
             border-radius: 50%;
             box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.28);
             transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
             position: relative;
+        }
+        @media (min-width: 992px) {
+            .kiosk-face-oval {
+                width: min(44%, 250px);
+            }
         }
         .kiosk-face-oval.no-face-border {
             border-color: transparent;
@@ -91,8 +110,8 @@
         }
         .kiosk-qr-box {
             position: absolute;
-            inset: 18% 8%;
-            border-radius: 10px;
+            inset: 20% 8%;
+            border-radius: 12px;
             pointer-events: none;
         }
         .kiosk-qr-box::before,
@@ -101,10 +120,58 @@
         .kiosk-qr-inner::after {
             content: '';
             position: absolute;
+            width: 26px;
+            height: 26px;
+            border-color: rgba(250, 204, 21, 0.9);
+            border-style: solid;
+        }
+        /* Real pill toggle switch (no checkmark) */
+        .kiosk-pill-switch {
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            width: 50px;
+            height: 26px;
+            border-radius: 999px;
+            background: #475569;
+            border: 1px solid rgba(255,255,255,.18);
+            cursor: pointer;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
+            flex-shrink: 0;
+        }
+        .kiosk-pill-switch::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
             width: 20px;
             height: 20px;
-            border-color: rgba(250, 204, 21, 0.85);
-            border-style: solid;
+            border-radius: 50%;
+            background: #f8fafc;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+            transition: transform 0.2s ease;
+        }
+        .kiosk-pill-switch:checked {
+            background: #16a34a;
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+        }
+        .kiosk-pill-switch:checked::before {
+            transform: translateX(24px);
+        }
+        .kiosk-switch-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #64748b;
+            transition: color 0.2s ease, text-shadow 0.2s ease;
+            user-select: none;
+        }
+        .kiosk-switch-label.is-active-on {
+            color: #4ade80;
+            text-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
+        }
+        .kiosk-switch-label.is-active-off {
+            color: #f8fafc;
+            text-shadow: 0 0 8px rgba(248, 250, 252, 0.35);
         }
         .kiosk-qr-box::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 6px; }
         .kiosk-qr-box::after { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 6px; }
@@ -284,27 +351,29 @@
 
     <header class="kiosk-header px-4 py-3 d-flex justify-content-between align-items-center gap-3">
         <div class="d-flex align-items-center gap-3">
-            <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK AL-MANAR" style="width:42px;">
+            <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK My School" style="width:42px;">
             <div>
-                <h1 class="h6 fw-bold text-white mb-0">SMK AL-MANAR — Kiosk Absensi</h1>
+                <h1 class="h6 fw-bold text-white mb-0">SMK My School — Sistem Absensi Sekolah</h1>
                 <p class="small text-light opacity-75 mb-0">
                     Perangkat: {{ auth()->user()->nama_lengkap }} | <span id="live-clock" class="font-monospace text-info"></span>
                 </p>
             </div>
         </div>
-        <button type="button" id="drawer-open" class="btn btn-sm btn-outline-light fw-semibold px-3"
-                aria-label="Menu Kontrol Kiosk" aria-expanded="false" aria-controls="kiosk-drawer">
-            &#9776; Menu
+        <button type="button" id="drawer-open" class="btn btn-sm btn-outline-light d-flex align-items-center px-2 py-2"
+                aria-label="Menu Kontrol Absensi" aria-expanded="false" aria-controls="kiosk-drawer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
         </button>
     </header>
 
-    <!-- Hidden Kiosk Control Drawer (Sidebar) -->
-    <dialog class="Drawer" id="kiosk-drawer" aria-label="Menu Kontrol Kiosk">
+    <!-- Hidden Control Drawer (Sidebar) -->
+    <dialog class="Drawer" id="kiosk-drawer" aria-label="Menu Kontrol Absensi">
         <div class="Drawer-scroller">
             <nav class="Drawer-sheet">
                 <div class="d-flex justify-content-between align-items-center p-3 border-bottom border-secondary border-opacity-25">
                     <div>
-                        <div class="fw-bold text-white">Kontrol Kiosk</div>
+                        <div class="fw-bold text-white">Kontrol Absensi</div>
                         <div class="small text-light opacity-75">{{ auth()->user()->nama_lengkap }}</div>
                     </div>
                     <button type="button" id="drawer-close" class="btn-close btn-close-white" aria-label="Tutup menu" autofocus></button>
@@ -317,7 +386,7 @@
                             Online Mode (Absensi)
                         </button>
                         <button type="button" id="btn-register-mode" class="btn btn-outline-light fw-semibold text-start">
-                            Register Mode (PIN)
+                            Register Mode
                         </button>
                     </div>
                 </div>
@@ -325,17 +394,21 @@
                 <div class="kiosk-drawer-section">
                     <div class="kiosk-drawer-label">Metode Pemindaian</div>
                     <div class="d-grid gap-2">
-                        <label class="d-flex align-items-center gap-2 small text-white" style="cursor:pointer;">
-                            <input type="radio" name="kiosk-scan-mode" value="both" class="form-check-input mt-0">
-                            <span>Wajah &amp; QR (Keduanya)</span>
+                        <label for="opt-method-face" class="d-flex align-items-center justify-content-between gap-2 small text-white" style="cursor:pointer;">
+                            <span>Face Recognition</span>
+                            <input id="opt-method-face" type="checkbox" class="form-check-input mt-0">
                         </label>
-                        <label class="d-flex align-items-center gap-2 small text-white" style="cursor:pointer;">
-                            <input type="radio" name="kiosk-scan-mode" value="face" class="form-check-input mt-0">
-                            <span>Wajah Saja</span>
+                        <label for="opt-method-qr" class="d-flex align-items-center justify-content-between gap-2 small text-white" style="cursor:pointer;">
+                            <span>QR</span>
+                            <input id="opt-method-qr" type="checkbox" class="form-check-input mt-0">
                         </label>
-                        <label class="d-flex align-items-center gap-2 small text-white" style="cursor:pointer;">
-                            <input type="radio" name="kiosk-scan-mode" value="qr" class="form-check-input mt-0">
-                            <span>QR Saja</span>
+                        <label for="opt-method-emoney" class="d-flex align-items-center justify-content-between gap-2 small text-white" style="cursor:pointer;">
+                            <span>ID Card</span>
+                            <input id="opt-method-emoney" type="checkbox" class="form-check-input mt-0">
+                        </label>
+                        <label for="opt-method-finger" class="d-flex align-items-center justify-content-between gap-2 small text-secondary opacity-50" style="cursor:not-allowed;">
+                            <span>Fingerprint (Coming Soon)</span>
+                            <input id="opt-method-finger" type="checkbox" class="form-check-input mt-0" disabled>
                         </label>
                     </div>
                 </div>
@@ -348,26 +421,49 @@
                     </label>
                 </div>
 
+                <div class="kiosk-drawer-section">
+                    <div class="kiosk-drawer-label">Opsi Pemindaian</div>
+                    <label for="toggle-qr-manual" class="d-flex justify-content-between align-items-center gap-2 text-white small" style="cursor:pointer;">
+                        <span>Input Manual QR</span>
+                        <input id="toggle-qr-manual" type="checkbox" switch>
+                    </label>
+                </div>
+
                 <div class="kiosk-drawer-section border-bottom-0 mt-auto d-grid gap-2">
+                    <button type="button" id="btn-apply-drawer-settings" class="btn btn-success w-100 fw-semibold">
+                        Apply Setting
+                    </button>
                     @if(auth()->user()->isAdmin())
                         <a href="{{ route('v1.dashboard') }}" class="btn btn-outline-info w-100 fw-semibold">
                             Kembali ke Dashboard Admin
                         </a>
                     @endif
                     <button type="button" id="btn-kiosk-logout" class="btn btn-outline-danger w-100 fw-semibold">
-                        Keluar Mode Kiosk (PIN)
+                        Keluar Halaman Absensi
                     </button>
                 </div>
             </nav>
         </div>
     </dialog>
 
-    <main class="container py-4 flex-grow-1">
+    <main class="container-fluid px-2 px-md-4 py-2 py-md-3 flex-grow-1">
         <!-- ONLINE MODE -->
         <section id="panel-online">
-            <div class="row g-4 align-items-stretch">
-                <div class="col-lg-8">
-                    <div class="kiosk-card p-3 h-100 d-flex flex-column">
+            <div class="row g-3 align-items-stretch">
+                <div class="col-12">
+                    <div class="kiosk-card p-2 p-md-3 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2 px-1">
+                            <div class="d-flex align-items-center gap-2">
+                                <span id="standby-status-badge" class="badge bg-success">Standby</span>
+                                <span id="standby-status-hint" class="small text-light opacity-75 d-none d-sm-inline">Kamera aktif memindai</span>
+                            </div>
+                            <label for="toggle-camera-standby" class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
+                                <span id="label-switch-off" class="kiosk-switch-label">Nonaktif</span>
+                                <input id="toggle-camera-standby" type="checkbox" class="kiosk-pill-switch" checked aria-label="Switch Kamera Standby atau Nonaktif">
+                                <span id="label-switch-on" class="kiosk-switch-label is-active-on">Standby</span>
+                            </label>
+                        </div>
+
                         <div id="kiosk-stage" class="kiosk-stage" title="Ketuk layar untuk memindai manual">
                             <video id="kiosk-video" autoplay playsinline muted class="kiosk-video"></video>
                             <canvas id="kiosk-canvas" class="d-none"></canvas>
@@ -388,6 +484,15 @@
 
                             <div id="camera-hint" class="kiosk-bottom-hint">
                                 Posisikan wajah di dalam oval atau QR di dalam kotak tengah
+                            </div>
+
+                            <!-- Standby Off / Camera Disabled Overlay -->
+                            <div id="overlay-disabled" class="kiosk-overlay d-none">
+                                <div class="kiosk-result-icon" style="background: rgba(148,163,184,0.18); color: #cbd5e1;">&#9208;</div>
+                                <h2 class="h4 fw-bold text-white mb-2">Kamera Nonaktif</h2>
+                                <p class="small text-light opacity-75 mb-0" style="max-width: 28rem;">
+                                    Tekan tombol switch menjadi Standby untuk mulai scan.
+                                </p>
                             </div>
 
                             <!-- Processing Overlay (camera paused) -->
@@ -416,14 +521,26 @@
                                 <button type="button" id="btn-toggle-qr-cam" class="btn btn-outline-success fw-semibold px-3">QR Cam: ON</button>
                             </form>
                         </div>
+
+                        <div id="camera-bottom-actions" class="mt-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div id="emoney-manual-box" class="d-none">
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <button type="button" id="btn-activate-nfc" class="btn btn-sm btn-outline-info fw-semibold px-3 d-none">Aktifkan NFC HP</button>
+                                </div>
+                                <div id="nfc-status-text" class="small text-info mt-1 d-none"></div>
+                            </div>
+                            <div class="ms-auto">
+                                <button type="button" id="btn-scan-face" class="d-none btn btn-sm btn-outline-info fw-semibold px-3">Scan Manual</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="col-lg-4">
-                    <div class="kiosk-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div class="col-12">
+                    <div class="kiosk-card p-4 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h2 class="h6 fw-bold text-white mb-0">Status Gate Kiosk</h2>
+                                <h2 class="h6 fw-bold text-white mb-0">Status Mesin Absensi</h2>
                                 <span id="gate-state-badge" class="badge bg-success">STANDBY</span>
                             </div>
 
@@ -434,15 +551,10 @@
                                 </div>
                             </div>
 
-                            <div class="mb-3">
+                            <div class="mb-0">
                                 <div class="small text-light opacity-75 mb-2">Metode Aktif</div>
                                 <div id="active-methods-badges" class="d-flex flex-wrap gap-2 small"></div>
                             </div>
-                        </div>
-
-                        <div class="pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
-                            <span class="small text-light opacity-75">Scan manual jika diperlukan</span>
-                            <button type="button" id="btn-scan-face" class="d-none btn btn-sm btn-outline-info fw-semibold">Scan Manual</button>
                         </div>
                     </div>
                 </div>
@@ -549,7 +661,10 @@
                                     <h3 id="reg-user-name" class="h5 fw-bold text-white mb-1">Belum ada user dipilih</h3>
                                     <p id="reg-user-meta" class="small text-light opacity-75 mb-0">Pilih user dari tabel pencarian di atas terlebih dahulu.</p>
                                 </div>
-                                <span id="reg-face-badge" class="badge bg-secondary">-</span>
+                                <div class="d-flex flex-column align-items-end gap-1">
+                                    <span id="reg-face-badge" class="badge bg-secondary">-</span>
+                                    <span id="reg-emoney-badge" class="badge bg-secondary">-</span>
+                                </div>
                             </div>
 
                             <div id="reg-feedback-box" class="alert alert-secondary small d-none mb-3"></div>
@@ -562,8 +677,21 @@
                             <button type="button" id="btn-reg-qr" class="d-none btn btn-success fw-semibold py-2">
                                 Regenerate QR ID Baru
                             </button>
+                            <div id="reg-emoney-box" class="d-none border border-info border-opacity-50 rounded p-2 mt-1">
+                                <label for="reg-emoney-uid" class="form-label small text-info fw-semibold mb-1">Daftarkan ID Card</label>
+                                <div class="input-group input-group-sm mb-2">
+                                    <input id="reg-emoney-uid" type="password" autocomplete="off" class="form-control bg-dark text-white border-secondary" placeholder="Tap ID Card atau scan di reader...">
+                                    <button type="button" id="btn-tap-nfc-reg" class="btn btn-outline-info d-none">Tap NFC</button>
+                                </div>
+                                <button type="button" id="btn-reg-emoney" class="btn btn-info text-dark fw-semibold w-100 btn-sm py-2">
+                                    Simpan ID Card
+                                </button>
+                            </div>
                             <span id="badge-finger-soon" class="d-none badge bg-secondary py-2 px-3">
                                 Fingerprint: Coming Soon
+                            </span>
+                            <span id="badge-emoney-soon" class="d-none badge bg-secondary py-2 px-3">
+                                ID Card: Nonaktif
                             </span>
                         </div>
                     </div>
@@ -589,6 +717,10 @@
                                 <input id="test-qr-input" type="text" class="form-control bg-dark text-white border-secondary" placeholder="Atau tempel kode QR untuk uji...">
                                 <button type="button" id="btn-test-qr" class="btn btn-success fw-semibold">Uji QR</button>
                             </div>
+                            <div id="test-emoney-group" class="input-group d-none">
+                                <input id="test-emoney-input" type="password" autocomplete="off" class="form-control bg-dark text-white border-secondary" placeholder="Tap ID Card / scan untuk uji...">
+                                <button type="button" id="btn-test-emoney" class="btn btn-info text-dark fw-semibold">Uji ID Card</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -605,7 +737,7 @@
         <form id="form-pin">
             <div class="dialog-body">
                 <p class="small text-secondary mb-3">Masukkan PIN 6 digit perangkat untuk membuka mode ini.</p>
-                <input id="pin-input" type="password" inputmode="numeric" maxlength="12" autocomplete="off" required autofocus class="form-control text-center pin-input-box" placeholder="••••••">
+                <input id="pin-input" type="password" inputmode="numeric" maxlength="12" autocomplete="off" required autofocus class="form-control text-center pin-input-box">
                 <p id="pin-error" class="small text-danger fw-semibold d-none mt-2 mb-0"></p>
             </div>
             <div class="dialog-footer">
@@ -631,8 +763,25 @@
 
         let serverConfig = { is_face_active: true, is_qr_active: true, is_finger_active: false };
         let deviceConfig = { ...serverConfig };
-        let localScanMode = localStorage.getItem('kiosk_scan_mode') || 'both';
+        let selectedMethods = (() => {
+            try {
+                const raw = JSON.parse(localStorage.getItem('kiosk_scan_methods') || 'null');
+                if (raw && typeof raw === 'object') {
+                    return {
+                        face: raw.face !== false,
+                        qr: raw.qr !== false,
+                        emoney: raw.emoney !== false,
+                    };
+                }
+            } catch (_) {}
+            return { face: true, qr: true, emoney: true };
+        })();
+        let pendingSettingsDraft = null;
         let livenessEnabled = localStorage.getItem('kiosk_liveness_enabled') !== 'false';
+        let qrManualEnabled = localStorage.getItem('kiosk_qr_manual_enabled') === 'true';
+        let drawerPinVerified = false;
+        let cameraStandby = true;
+        let cameraLoopsStarted = false;
 
         let cameraStream = null;
         let pendingPinAction = null;
@@ -653,6 +802,8 @@
         let pinSubmitting = false;
         let isCheckingPosition = false;
         let lastPosCheckAt = 0;
+        let prevCenterPixels = null;
+        let lastFaceSeenAt = 0;
 
         setInterval(() => {
             document.getElementById('live-clock').textContent = new Date().toLocaleTimeString('id-ID');
@@ -667,6 +818,7 @@
 
         async function openKioskDrawer() {
             if (!drawer) return;
+            syncDrawerInputs();
             drawer.showModal();
             drawerScroller.scrollTo({ left: 0, behavior: 'instant' });
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -684,6 +836,7 @@
                 const entry = entries.at(-1);
                 if (entry.intersectionRatio < visibleThreshold && drawer.open) {
                     drawer.close();
+                    drawerPinVerified = false;
                     openDrawerBtn?.setAttribute('aria-expanded', 'false');
                 }
                 if (entry.intersectionRatio === 1) {
@@ -699,7 +852,13 @@
                 });
             }
 
-            openDrawerBtn?.addEventListener('click', openKioskDrawer);
+            openDrawerBtn?.addEventListener('click', () => {
+                if (drawerPinVerified) {
+                    openKioskDrawer();
+                } else {
+                    requestPinAction('open-drawer');
+                }
+            });
             closeDrawerBtn?.addEventListener('click', closeKioskDrawer);
             drawer.addEventListener('click', (e) => {
                 if (!drawerSheet.contains(e.target)) closeKioskDrawer();
@@ -778,11 +937,32 @@
             }[s]));
         }
 
+        let nfcReader = null;
+        let nfcActive = false;
+
+        function normalizeNfcUid(serial) {
+            return String(serial ?? '').trim().toUpperCase();
+        }
+
+        function syncDrawerInputs() {
+            const mFace = document.getElementById('opt-method-face');
+            const mQr = document.getElementById('opt-method-qr');
+            const mEmoney = document.getElementById('opt-method-emoney');
+            if (mFace) mFace.checked = selectedMethods.face;
+            if (mQr) mQr.checked = selectedMethods.qr;
+            if (mEmoney) mEmoney.checked = selectedMethods.emoney;
+            const livToggle = document.getElementById('toggle-liveness');
+            if (livToggle) livToggle.checked = livenessEnabled;
+            const qrManToggle = document.getElementById('toggle-qr-manual');
+            if (qrManToggle) qrManToggle.checked = qrManualEnabled;
+        }
+
         function applyScanPreferences() {
             deviceConfig = {
                 ...serverConfig,
-                is_face_active: serverConfig.is_face_active && (localScanMode === 'both' || localScanMode === 'face'),
-                is_qr_active: serverConfig.is_qr_active && (localScanMode === 'both' || localScanMode === 'qr'),
+                is_face_active: Boolean(serverConfig.is_face_active) && selectedMethods.face,
+                is_qr_active: Boolean(serverConfig.is_qr_active) && selectedMethods.qr,
+                is_emoney_active: Boolean(serverConfig.is_emoney_active) && selectedMethods.emoney,
             };
 
             const badges = document.getElementById('active-methods-badges');
@@ -803,24 +983,50 @@
 
             if (deviceConfig.is_qr_active) {
                 badges.innerHTML += '<span class="badge bg-success">QR ID Card: ON</span>';
-                document.getElementById('qr-manual-box').classList.remove('d-none');
+                document.getElementById('qr-manual-box')?.classList.toggle('d-none', !qrManualEnabled);
                 qrBox?.classList.remove('d-none');
             } else {
-                document.getElementById('qr-manual-box').classList.add('d-none');
+                document.getElementById('qr-manual-box')?.classList.add('d-none');
                 qrBox?.classList.add('d-none');
+            }
+
+            const emoneyBox = document.getElementById('emoney-manual-box');
+            const testEmoneyGroup = document.getElementById('test-emoney-group');
+            const nfcSupported = ('NDEFReader' in window);
+
+            if (deviceConfig.is_emoney_active) {
+                badges.innerHTML += '<span class="badge bg-info text-dark">ID Card: ON</span>';
+                if (nfcSupported) {
+                    emoneyBox?.classList.remove('d-none');
+                    document.getElementById('btn-activate-nfc')?.classList.remove('d-none');
+                } else {
+                    emoneyBox?.classList.add('d-none');
+                }
+            } else {
+                emoneyBox?.classList.add('d-none');
             }
 
             if (serverConfig.is_face_active) document.getElementById('btn-reg-face').classList.remove('d-none');
             if (serverConfig.is_qr_active) document.getElementById('btn-reg-qr').classList.remove('d-none');
+
+            if (serverConfig.is_emoney_active) {
+                document.getElementById('reg-emoney-box')?.classList.remove('d-none');
+                document.getElementById('badge-emoney-soon')?.classList.add('d-none');
+                testEmoneyGroup?.classList.remove('d-none');
+                if (nfcSupported) {
+                    document.getElementById('btn-tap-nfc-reg')?.classList.remove('d-none');
+                }
+            } else {
+                document.getElementById('reg-emoney-box')?.classList.add('d-none');
+                document.getElementById('badge-emoney-soon')?.classList.remove('d-none');
+                testEmoneyGroup?.classList.add('d-none');
+                badges.innerHTML += '<span class="badge bg-secondary">ID Card: OFF</span>';
+            }
+
             badges.innerHTML += '<span class="badge bg-secondary">Fingerprint: Coming Soon</span>';
             document.getElementById('badge-finger-soon').classList.remove('d-none');
 
-            // Sync drawer inputs
-            document.querySelectorAll('input[name="kiosk-scan-mode"]').forEach(r => {
-                r.checked = (r.value === localScanMode);
-            });
-            const livToggle = document.getElementById('toggle-liveness');
-            if (livToggle) livToggle.checked = livenessEnabled;
+            syncDrawerInputs();
         }
 
         async function loadConfig() {
@@ -834,19 +1040,82 @@
             const regVideo = document.getElementById('reg-video');
             const statusText = document.getElementById('camera-status-text');
             try {
-                cameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
-                });
+                if (!cameraStream) {
+                    try {
+                        cameraStream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+                        });
+                    } catch (_) {
+                        try {
+                            cameraStream = await navigator.mediaDevices.getUserMedia({
+                                video: { facingMode: 'user' }
+                            });
+                        } catch (__) {
+                            cameraStream = await navigator.mediaDevices.getUserMedia({
+                                video: true
+                            });
+                        }
+                    }
+                }
                 video.srcObject = cameraStream;
+                video.play().catch(() => {});
                 if (currentMode === 'register' && regVideo) {
                     regVideo.srcObject = cameraStream;
                     regVideo.play().catch(() => {});
                 }
-                statusText.textContent = 'Kamera Aktif • Siap Scan';
-                requestAnimationFrame(standbyLoop);
-                setInterval(autoFaceCheckTick, 450);
+                statusText.textContent = cameraStandby ? 'Kamera Aktif • Siap Scan' : 'Kamera Nonaktif';
+                if (!cameraLoopsStarted) {
+                    cameraLoopsStarted = true;
+                    requestAnimationFrame(standbyLoop);
+                    setInterval(autoFaceCheckTick, 450);
+                }
             } catch (e) {
                 statusText.textContent = 'Kamera tidak tersedia (' + e.message + ')';
+            }
+        }
+
+        async function setCameraStandby(isStandby) {
+            cameraStandby = Boolean(isStandby);
+            const toggle = document.getElementById('toggle-camera-standby');
+            if (toggle) toggle.checked = cameraStandby;
+
+            const badge = document.getElementById('standby-status-badge');
+            const hint = document.getElementById('standby-status-hint');
+            const disabledOverlay = document.getElementById('overlay-disabled');
+            const statusText = document.getElementById('camera-status-text');
+            const dot = document.querySelector('#camera-status .kiosk-dot');
+            const lblOff = document.getElementById('label-switch-off');
+            const lblOn = document.getElementById('label-switch-on');
+
+            if (lblOff) lblOff.classList.toggle('is-active-off', !cameraStandby);
+            if (lblOn) lblOn.classList.toggle('is-active-on', cameraStandby);
+
+            if (!cameraStandby) {
+                gateState = 'paused';
+                clearTimeout(resultResetTimer);
+                activeScanController?.abort();
+                pendingQrForMulti = null;
+                stopCameraTracks();
+                document.getElementById('overlay-processing')?.classList.add('d-none');
+                document.getElementById('overlay-result')?.classList.add('d-none');
+                disabledOverlay?.classList.remove('d-none');
+
+                if (badge) { badge.textContent = 'Nonaktif'; badge.className = 'badge bg-secondary'; }
+                if (hint) hint.textContent = 'Kamera dimatikan sementara';
+                if (statusText) statusText.textContent = 'Kamera Nonaktif';
+                if (dot) { dot.style.background = '#94a3b8'; dot.style.animation = 'none'; }
+
+                const gateBadge = document.getElementById('gate-state-badge');
+                if (gateBadge) { gateBadge.textContent = 'NONAKTIF'; gateBadge.className = 'badge bg-secondary'; }
+                document.getElementById('panel-status-title').textContent = 'Kamera Nonaktif';
+                document.getElementById('panel-status-desc').textContent = 'Tekan tombol switch menjadi Standby untuk mulai scan.';
+            } else {
+                disabledOverlay?.classList.add('d-none');
+                if (badge) { badge.textContent = 'Standby'; badge.className = 'badge bg-success'; }
+                if (hint) hint.textContent = 'Kamera aktif memindai';
+                if (dot) { dot.style.background = '#22c55e'; dot.style.animation = ''; }
+                await startCamera();
+                returnToStandby();
             }
         }
 
@@ -909,6 +1178,7 @@
         }
 
         function returnToStandby() {
+            if (!cameraStandby) return;
             clearTimeout(resultResetTimer);
             document.getElementById('overlay-processing').classList.add('d-none');
             document.getElementById('overlay-result').classList.add('d-none');
@@ -937,7 +1207,7 @@
         // QR standby loop (supports Online Mode + Register Testing Mode)
         let lastQrTick = 0;
         function standbyLoop(ts) {
-            const allowOnlineQr = currentMode === 'online' && gateState === 'standby' && deviceConfig.is_qr_active && qrCamActive;
+            const allowOnlineQr = currentMode === 'online' && cameraStandby && gateState === 'standby' && deviceConfig.is_qr_active && qrCamActive;
             const allowTestingQr = currentMode === 'register' && regSubMode === 'testing' && Date.now() - lastTestQrAt > 2000;
 
             if ((allowOnlineQr || allowTestingQr) && typeof jsQR === 'function' && ts - lastQrTick > 180) {
@@ -975,7 +1245,7 @@
 
         // Face auto-detection tick
         async function autoFaceCheckTick() {
-            if (currentMode !== 'online' || gateState !== 'standby' || !deviceConfig.is_face_active) return;
+            if (!cameraStandby || currentMode !== 'online' || gateState !== 'standby' || !deviceConfig.is_face_active) return;
             if (Date.now() - lastAutoAttemptAt < 3500) return;
 
             const video = document.getElementById('kiosk-video');
@@ -1028,23 +1298,37 @@
             mCtx.drawImage(video, 0, 0, mCanvas.width, mCanvas.height);
             const full = mCtx.getImageData(0, 0, mCanvas.width, mCanvas.height).data;
 
+            const centerPixels = [];
             let lumaSum = 0;
             let lumaSqSum = 0;
-            let count = 0;
             for (let y = 8; y < 40; y += 2) {
                 for (let x = 20; x < 44; x += 2) {
                     const idx = (y * 64 + x) * 4;
                     const luma = 0.299 * full[idx] + 0.587 * full[idx + 1] + 0.114 * full[idx + 2];
+                    centerPixels.push(luma);
                     lumaSum += luma;
                     lumaSqSum += luma * luma;
-                    count++;
                 }
             }
 
-            const meanLuma = lumaSum / Math.max(1, count);
-            const centerStdDev = Math.sqrt(Math.max(0, (lumaSqSum / Math.max(1, count)) - (meanLuma * meanLuma)));
+            if (!prevCenterPixels) {
+                prevCenterPixels = new Float32Array(centerPixels);
+                return;
+            }
 
-            if (centerStdDev <= 15 && !pendingQrForMulti) {
+            let diffSum = 0;
+            for (let i = 0; i < centerPixels.length; i++) {
+                diffSum += Math.abs(centerPixels[i] - prevCenterPixels[i]);
+            }
+            prevCenterPixels.set(centerPixels);
+
+            const avgCenterDiff = diffSum / Math.max(1, centerPixels.length);
+            const meanLuma = lumaSum / Math.max(1, centerPixels.length);
+            const centerStdDev = Math.sqrt(Math.max(0, (lumaSqSum / Math.max(1, centerPixels.length)) - (meanLuma * meanLuma)));
+            const recentlySawFace = (Date.now() - lastFaceSeenAt) < 5000;
+
+            // Stay completely silent when room is empty & static (only probe when someone enters/moves or recently saw a face)
+            if ((centerStdDev <= 15 || (avgCenterDiff < 7 && !recentlySawFace)) && !pendingQrForMulti) {
                 alignedTicks = 0;
                 oval?.classList.remove('is-aligned');
                 return;
@@ -1065,6 +1349,7 @@
                 const pos = await res.json();
 
                 if (!pos.has_face) {
+                    lastFaceSeenAt = 0;
                     alignedTicks = 0;
                     oval?.classList.remove('is-aligned');
                     hint.textContent = pendingQrForMulti
@@ -1072,6 +1357,8 @@
                         : 'Posisikan wajah di dalam oval atau QR di dalam kotak tengah';
                     return;
                 }
+
+                lastFaceSeenAt = Date.now();
 
                 if (!pos.centered) {
                     alignedTicks = 0;
@@ -1123,6 +1410,116 @@
             }
         }
 
+        async function handleEmoneyDetected(uidCard) {
+            const cardUid = normalizeNfcUid(uidCard);
+            if (!cardUid || gateState !== 'standby') return;
+
+            const nowStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+            enterProcessing('Memproses E-Money / NFC...', 'Sedang mencocokkan kartu NFC');
+            activeScanController?.abort();
+            activeScanController = new AbortController();
+            try {
+                const res = await fetch('/api/v1/device/scan-emoney', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    body: JSON.stringify({ id_emoney: cardUid }),
+                    signal: activeScanController.signal
+                });
+                const data = await res.json();
+                handleScanResult(res.ok, data, 'E-Money', nowStr);
+            } catch (e) {
+                if (e.name === 'AbortError') return;
+                handleScanResult(false, { message: 'Koneksi ke server gagal.' }, 'E-Money', nowStr);
+            } finally {
+                activeScanController = null;
+            }
+        }
+
+        async function startWebNfc() {
+            if (!('NDEFReader' in window)) {
+                showModernToast('Browser ini tidak mendukung Web NFC. Gunakan Chrome Android (HTTPS) atau NFC Reader USB.', 'warning');
+                return;
+            }
+            if (nfcActive) {
+                showModernToast('Pemindai NFC sudah aktif. Silakan tempelkan kartu E-Money ke belakang HP.', 'info');
+                return;
+            }
+            try {
+                nfcReader = new NDEFReader();
+                await nfcReader.scan();
+                nfcActive = true;
+                const statusEl = document.getElementById('nfc-status-text');
+                if (statusEl) {
+                    statusEl.textContent = 'NFC Aktif: Tempelkan kartu E-Money ke sensor NFC perangkat.';
+                    statusEl.classList.remove('d-none');
+                }
+                const btnAct = document.getElementById('btn-activate-nfc');
+                if (btnAct) {
+                    btnAct.textContent = 'NFC Aktif';
+                    btnAct.classList.replace('btn-outline-info', 'btn-info');
+                    btnAct.classList.add('text-dark');
+                }
+                showModernToast('NFC HP aktif! Tempelkan kartu E-Money untuk memindai.', 'success');
+
+                nfcReader.addEventListener('reading', ({ serialNumber }) => {
+                    const uid = normalizeNfcUid(serialNumber);
+                    if (!uid) {
+                        showModernToast('Kartu terbaca tanpa Serial Number (UID).', 'warning');
+                        return;
+                    }
+                    if (currentMode === 'online') {
+                        if (deviceConfig.is_emoney_active) {
+                            handleEmoneyDetected(uid);
+                        } else {
+                            showModernToast('Metode E-Money sedang dinonaktifkan di Kiosk ini.', 'warning');
+                        }
+                    } else if (currentMode === 'register' && regSubMode === 'testing') {
+                        const testInput = document.getElementById('test-emoney-input');
+                        if (testInput) testInput.value = uid;
+                        runTestScan('emoney', uid);
+                    } else if (currentMode === 'register' && regSubMode === 'register') {
+                        const regInput = document.getElementById('reg-emoney-uid');
+                        if (regInput) regInput.value = uid;
+                        showModernToast(`UID Kartu terbaca: ${uid}`, 'info');
+                        if (selectedUserUid) {
+                            submitRegisterEmoney(uid);
+                        } else {
+                            showModernToast('Pilih user terlebih dahulu lalu klik Simpan Kartu E-Money.', 'warning');
+                        }
+                    }
+                });
+
+                nfcReader.addEventListener('readingerror', () => {
+                    showModernToast('Gagal membaca kartu NFC. Coba tempelkan ulang lebih mantap.', 'error');
+                });
+            } catch (err) {
+                showModernToast('Izin NFC ditolak atau perangkat tidak mendukung NFC: ' + (err?.message || ''), 'error');
+            }
+        }
+
+        async function captureBlinkBurst(videoEl, hintEl, ovalEl, requireChallengeState = false) {
+            const frames = [];
+            ovalEl?.classList.add('is-aligned');
+            if (hintEl) {
+                hintEl.textContent = 'KEDIPKAN MATA ANDA SEKARANG!';
+                hintEl.style.background = 'rgba(234, 179, 8, 0.92)';
+                hintEl.style.color = '#0f172a';
+                hintEl.style.fontWeight = '700';
+            }
+            for (let i = 0; i < 8; i++) {
+                await new Promise(r => setTimeout(r, 180));
+                if (requireChallengeState && gateState !== 'challenge') break;
+                const f = captureFrameBase64(400, 0.72, videoEl);
+                if (f) frames.push(f);
+            }
+            if (hintEl) {
+                hintEl.style.background = '';
+                hintEl.style.color = '';
+                hintEl.style.fontWeight = '';
+            }
+            return frames;
+        }
+
         async function processFaceScan(isManual = false) {
             if (gateState !== 'standby') return;
             const frame = captureFrameBase64();
@@ -1131,7 +1528,20 @@
             lastAutoAttemptAt = Date.now();
             const nowStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
             const usedQr = pendingQrForMulti;
-            enterProcessing('Memproses Verifikasi Wajah...', 'Mencocokkan biometrik' + (livenessEnabled ? ' & liveness' : ''));
+            let challengeFrames = null;
+
+            if (livenessEnabled) {
+                gateState = 'challenge';
+                challengeFrames = await captureBlinkBurst(
+                    document.getElementById('kiosk-video'),
+                    document.getElementById('camera-hint'),
+                    document.getElementById('kiosk-face-oval'),
+                    true
+                );
+                if (gateState !== 'challenge' || currentMode !== 'online') return;
+            }
+
+            enterProcessing('Memproses Verifikasi Wajah...', 'Mencocokkan biometrik' + (livenessEnabled ? ' & kedipan mata' : ''));
 
             activeScanController?.abort();
             activeScanController = new AbortController();
@@ -1142,6 +1552,7 @@
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
                     body: JSON.stringify({
                         image_base64: frame,
+                        challenge_frames_base64: challengeFrames,
                         id_qr: usedQr,
                         liveness_enabled: livenessEnabled
                     }),
@@ -1163,6 +1574,93 @@
                 handleScanResult(false, { message: 'Koneksi ke server gagal.' }, usedQr ? 'Wajah + QR' : 'Wajah', nowStr);
             } finally {
                 activeScanController = null;
+            }
+        }
+
+        async function handleEmoneyDetected(uidCard) {
+            const cardUid = normalizeNfcUid(uidCard);
+            if (!cardUid || gateState !== 'standby') return;
+
+            const nowStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+            enterProcessing('Memproses ID Card...', 'Sedang mencocokkan ID Card');
+            activeScanController?.abort();
+            activeScanController = new AbortController();
+            try {
+                const res = await fetch('/api/v1/device/scan-emoney', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    body: JSON.stringify({ id_emoney: cardUid }),
+                    signal: activeScanController.signal
+                });
+                const data = await res.json();
+                handleScanResult(res.ok, data, 'ID Card', nowStr);
+            } catch (e) {
+                if (e.name === 'AbortError') return;
+                handleScanResult(false, { message: 'Koneksi ke server gagal.' }, 'ID Card', nowStr);
+            } finally {
+                activeScanController = null;
+            }
+        }
+
+        async function startWebNfc() {
+            if (!('NDEFReader' in window)) {
+                showModernToast('Browser ini tidak mendukung Web NFC. Gunakan Chrome Android (HTTPS) atau NFC Reader USB.', 'warning');
+                return;
+            }
+            if (nfcActive) {
+                showModernToast('Pemindai NFC sudah aktif. Silakan tempelkan ID Card ke belakang HP.', 'info');
+                return;
+            }
+            try {
+                nfcReader = new NDEFReader();
+                await nfcReader.scan();
+                nfcActive = true;
+                const statusEl = document.getElementById('nfc-status-text');
+                if (statusEl) {
+                    statusEl.textContent = 'NFC Aktif: Tempelkan ID Card ke sensor NFC perangkat.';
+                    statusEl.classList.remove('d-none');
+                }
+                const btnAct = document.getElementById('btn-activate-nfc');
+                if (btnAct) {
+                    btnAct.textContent = 'NFC Aktif';
+                    btnAct.classList.replace('btn-outline-info', 'btn-info');
+                    btnAct.classList.add('text-dark');
+                }
+                showModernToast('NFC HP aktif! Tempelkan ID Card untuk memindai.', 'success');
+
+                nfcReader.addEventListener('reading', ({ serialNumber }) => {
+                    const uid = normalizeNfcUid(serialNumber);
+                    if (!uid) {
+                        showModernToast('Kartu terbaca tanpa Serial Number (UID).', 'warning');
+                        return;
+                    }
+                    if (currentMode === 'online') {
+                        if (deviceConfig.is_emoney_active) {
+                            handleEmoneyDetected(uid);
+                        } else {
+                            showModernToast('Metode ID Card sedang dinonaktifkan di perangkat ini.', 'warning');
+                        }
+                    } else if (currentMode === 'register' && regSubMode === 'testing') {
+                        const testInput = document.getElementById('test-emoney-input');
+                        if (testInput) testInput.value = uid;
+                        runTestScan('emoney', uid);
+                    } else if (currentMode === 'register' && regSubMode === 'register') {
+                        const regInput = document.getElementById('reg-emoney-uid');
+                        if (regInput) regInput.value = uid;
+                        showModernToast('ID Card terbaca, sedang menyimpan...', 'info');
+                        if (selectedUserUid) {
+                            submitRegisterEmoney(uid);
+                        } else {
+                            showModernToast('Pilih user terlebih dahulu lalu klik Simpan ID Card.', 'warning');
+                        }
+                    }
+                });
+
+                nfcReader.addEventListener('readingerror', () => {
+                    showModernToast('Gagal membaca kartu NFC. Coba tempelkan ulang lebih mantap.', 'error');
+                });
+            } catch (err) {
+                showModernToast('Izin NFC ditolak atau perangkat tidak mendukung NFC: ' + (err?.message || ''), 'error');
             }
         }
 
@@ -1213,7 +1711,18 @@
             if (regVideo) regVideo.srcObject = null;
         }
 
-        function requestPinAction(action) {
+        function requestPinAction(action, forcePrompt = false) {
+            if (drawerPinVerified && !forcePrompt) {
+                if (action === 'register') {
+                    switchMode('register');
+                    return;
+                }
+                if (action === 'logout') {
+                    stopCameraTracks();
+                    document.getElementById('kiosk-logout-form').submit();
+                    return;
+                }
+            }
             pendingPinAction = action;
             pinSubmitting = false;
             gateState = 'paused';
@@ -1240,7 +1749,9 @@
                 gateState = 'paused';
                 online.classList.add('d-none');
                 reg.classList.remove('d-none');
-                if (cameraStream && regVideo) {
+                if (!cameraStream) {
+                    startCamera();
+                } else if (regVideo) {
                     regVideo.srcObject = cameraStream;
                     regVideo.play().catch(() => {});
                 }
@@ -1254,16 +1765,24 @@
                 document.getElementById('reg-user-meta').textContent = 'Pilih user dari tabel pencarian di atas terlebih dahulu.';
                 document.getElementById('reg-face-badge').textContent = '-';
                 document.getElementById('reg-face-badge').className = 'badge bg-secondary';
+                document.getElementById('reg-emoney-badge').textContent = '-';
+                document.getElementById('reg-emoney-badge').className = 'badge bg-secondary';
                 document.getElementById('reg-actions-wrap').classList.add('d-none');
                 document.getElementById('reg-feedback-box').classList.add('d-none');
                 switchRegSubMode('register');
             } else {
                 reg.classList.add('d-none');
                 online.classList.remove('d-none');
-                if (cameraStream && onlineVideo) {
-                    onlineVideo.srcObject = cameraStream;
+                if (cameraStandby) {
+                    if (cameraStream && onlineVideo) {
+                        onlineVideo.srcObject = cameraStream;
+                    } else {
+                        startCamera();
+                    }
+                    returnToStandby();
+                } else {
+                    setCameraStandby(false);
                 }
-                returnToStandby();
             }
         }
 
@@ -1321,10 +1840,17 @@
             document.getElementById('reg-search-hint').textContent = `User dipilih: ${u.nama_lengkap} (${u.nomer_induk}).`;
             document.getElementById('reg-search-hint').className = 'small text-info';
             document.getElementById('reg-user-name').textContent = u.nama_lengkap;
-            document.getElementById('reg-user-meta').textContent = `${u.nomer_induk} • QR: ${u.id_qr}`;
+            document.getElementById('reg-user-meta').textContent = `${u.nomer_induk} • QR: ${u.id_qr} • ID Card: ${u.has_emoney ? 'Terdaftar' : 'Belum terdaftar'}`;
+            const regEmoneyInput = document.getElementById('reg-emoney-uid');
+            if (regEmoneyInput) regEmoneyInput.value = '';
             const badge = document.getElementById('reg-face-badge');
             badge.textContent = u.id_face ? 'Wajah Terdaftar' : 'Wajah Belum Terdaftar';
             badge.className = 'badge ' + (u.id_face ? 'bg-success' : 'bg-secondary');
+            const emoneyBadge = document.getElementById('reg-emoney-badge');
+            if (emoneyBadge) {
+                emoneyBadge.textContent = u.has_emoney ? 'ID Card Terdaftar' : 'ID Card Belum Terdaftar';
+                emoneyBadge.className = 'badge ' + (u.has_emoney ? 'bg-success' : 'bg-secondary');
+            }
             document.getElementById('reg-actions-wrap').classList.remove('d-none');
             document.getElementById('reg-feedback-box').classList.add('d-none');
         }
@@ -1365,22 +1891,38 @@
             }
         }
 
-        async function runTestScan(type, qrValue = null) {
+        async function runTestScan(type, value = null) {
             const box = document.getElementById('test-result-box');
             const payload = { type, liveness_enabled: livenessEnabled };
 
-            if (type === 'qr') {
-                if (!qrValue) return;
-                payload.id_qr = qrValue;
+            if (type === 'emoney') {
+                if (!value) return;
+                payload.id_emoney = normalizeNfcUid(value);
                 box.className = 'alert alert-info small mb-3';
-                box.textContent = `Menguji QR (${qrValue})...`;
+                box.textContent = 'Menguji ID Card...';
+            } else if (type === 'qr') {
+                if (!value) return;
+                payload.id_qr = value;
+                box.className = 'alert alert-info small mb-3';
+                box.textContent = `Menguji QR (${value})...`;
             } else {
                 const regVideo = document.getElementById('reg-video');
                 const frame = captureFrameBase64(400, 0.72, regVideo);
                 if (!frame) return showModernToast('Kamera belum siap.', 'error');
                 payload.image_base64 = frame;
+
+                if (livenessEnabled) {
+                    box.className = 'alert alert-info small mb-3';
+                    box.textContent = 'Liveness Aktif: Silakan kedipkan mata Anda...';
+                    payload.challenge_frames_base64 = await captureBlinkBurst(
+                        regVideo,
+                        document.getElementById('reg-cam-hint'),
+                        document.getElementById('reg-face-oval')
+                    );
+                }
+
                 box.className = 'alert alert-info small mb-3';
-                box.textContent = 'Menguji pengenalan wajah...';
+                box.textContent = 'Menguji pengenalan wajah' + (livenessEnabled ? ' & kedipan mata...' : '...');
             }
 
             try {
@@ -1424,30 +1966,41 @@
             document.getElementById('test-qr-input').value = '';
             runTestScan('qr', val);
         });
+        document.getElementById('btn-test-emoney')?.addEventListener('click', () => {
+            const val = document.getElementById('test-emoney-input').value.trim();
+            if (!val) return;
+            document.getElementById('test-emoney-input').value = '';
+            runTestScan('emoney', val);
+        });
+        document.getElementById('btn-activate-nfc')?.addEventListener('click', startWebNfc);
+        document.getElementById('btn-tap-nfc-reg')?.addEventListener('click', startWebNfc);
         document.getElementById('btn-register-mode')?.addEventListener('click', () => requestPinAction('register'));
         document.getElementById('btn-kiosk-logout')?.addEventListener('click', () => requestPinAction('logout'));
         document.getElementById('btn-scan-face')?.addEventListener('click', () => processFaceScan(true));
         document.getElementById('kiosk-stage')?.addEventListener('click', () => {
-            if (gateState === 'standby' && deviceConfig.is_face_active) processFaceScan(true);
+            if (cameraStandby && gateState === 'standby' && deviceConfig.is_face_active) processFaceScan(true);
+        });
+        document.getElementById('toggle-camera-standby')?.addEventListener('change', (e) => {
+            setCameraStandby(e.target.checked);
         });
         document.getElementById('btn-toggle-qr-cam')?.addEventListener('click', () => {
             qrCamActive = !qrCamActive;
             document.getElementById('btn-toggle-qr-cam').textContent = 'QR Cam: ' + (qrCamActive ? 'ON' : 'OFF');
         });
-        document.querySelectorAll('input[name="kiosk-scan-mode"]').forEach(radio => {
-            radio.addEventListener('change', (e) => {
-                localScanMode = e.target.value;
-                localStorage.setItem('kiosk_scan_mode', localScanMode);
-                pendingQrForMulti = null;
-                applyScanPreferences();
-                showModernToast('Metode pemindaian diperbarui.', 'success');
-            });
-        });
-        document.getElementById('toggle-liveness')?.addEventListener('change', (e) => {
-            livenessEnabled = e.target.checked;
-            localStorage.setItem('kiosk_liveness_enabled', livenessEnabled ? 'true' : 'false');
-            applyScanPreferences();
-            showModernToast('Deteksi Liveness: ' + (livenessEnabled ? 'Aktif' : 'Nonaktif'), 'info');
+        document.getElementById('btn-apply-drawer-settings')?.addEventListener('click', () => {
+            const face = document.getElementById('opt-method-face')?.checked ?? false;
+            const qr = document.getElementById('opt-method-qr')?.checked ?? false;
+            const emoney = document.getElementById('opt-method-emoney')?.checked ?? false;
+            if (!face && !qr && !emoney) {
+                showModernToast('Pilih minimal satu metode pemindaian.', 'warning');
+                return;
+            }
+            pendingSettingsDraft = {
+                methods: { face, qr, emoney },
+                liveness: document.getElementById('toggle-liveness')?.checked ?? true,
+                qrManual: document.getElementById('toggle-qr-manual')?.checked ?? false,
+            };
+            requestPinAction('apply-settings', true);
         });
         document.getElementById('form-qr-manual')?.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -1455,6 +2008,13 @@
             if (!val) return;
             document.getElementById('qr-input').value = '';
             await handleQrDetected(val);
+        });
+        document.getElementById('form-emoney-manual')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const val = document.getElementById('emoney-input').value.trim();
+            if (!val) return;
+            document.getElementById('emoney-input').value = '';
+            await handleEmoneyDetected(val);
         });
         document.getElementById('btn-reg-search')?.addEventListener('click', searchRegisterUsers);
         document.getElementById('reg-search')?.addEventListener('keydown', (e) => {
@@ -1491,6 +2051,47 @@
                 btn.textContent = 'Ambil Sampel Wajah dari Kamera';
             }
         });
+        async function submitRegisterEmoney(uidOverride = null) {
+            if (!selectedUserUid) return;
+            const input = document.getElementById('reg-emoney-uid');
+            const cardUid = normalizeNfcUid(uidOverride ?? input?.value ?? '');
+            if (!cardUid) return showModernToast('Masukkan atau tap UID ID Card terlebih dahulu.', 'warning');
+
+            const btn = document.getElementById('btn-reg-emoney');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Menyimpan Kartu...';
+            }
+            try {
+                const res = await fetch('/api/v1/device/register-emoney', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    body: JSON.stringify({ user_uid: selectedUserUid, id_emoney: cardUid })
+                });
+                const data = await res.json();
+                setRegFeedback(data.message || 'Selesai', res.ok);
+                showModernToast(data.message || 'Selesai', res.ok ? 'success' : 'error');
+                if (res.ok && data.has_emoney) {
+                    if (input) input.value = '';
+                    const emoneyBadge = document.getElementById('reg-emoney-badge');
+                    if (emoneyBadge) {
+                        emoneyBadge.textContent = 'ID Card Terdaftar';
+                        emoneyBadge.className = 'badge bg-success';
+                    }
+                    const meta = document.getElementById('reg-user-meta');
+                    if (meta) {
+                        meta.textContent = meta.textContent.replace(/ID Card: .*$/, 'ID Card: Terdaftar');
+                    }
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Simpan ID Card';
+                }
+            }
+        }
+
+        document.getElementById('btn-reg-emoney')?.addEventListener('click', () => submitRegisterEmoney());
         document.getElementById('btn-reg-qr')?.addEventListener('click', async () => {
             if (!selectedUserUid) return;
             const res = await fetch('/api/v1/device/regenerate-qr', {
@@ -1519,7 +2120,27 @@
             }
             pinSubmitting = true;
             document.getElementById('dialog-pin').close();
-            if (pendingPinAction === 'register') {
+            if (pendingPinAction === 'open-drawer') {
+                drawerPinVerified = true;
+                if (currentMode === 'online') {
+                    returnToStandby();
+                }
+                openKioskDrawer();
+            } else if (pendingPinAction === 'apply-settings' && pendingSettingsDraft) {
+                selectedMethods = { ...pendingSettingsDraft.methods };
+                livenessEnabled = pendingSettingsDraft.liveness;
+                qrManualEnabled = pendingSettingsDraft.qrManual;
+                pendingSettingsDraft = null;
+                localStorage.setItem('kiosk_scan_methods', JSON.stringify(selectedMethods));
+                localStorage.setItem('kiosk_liveness_enabled', livenessEnabled ? 'true' : 'false');
+                localStorage.setItem('kiosk_qr_manual_enabled', qrManualEnabled ? 'true' : 'false');
+                pendingQrForMulti = null;
+                applyScanPreferences();
+                if (currentMode === 'online') {
+                    returnToStandby();
+                }
+                showModernToast('Pengaturan berhasil diterapkan.', 'success');
+            } else if (pendingPinAction === 'register') {
                 switchMode('register');
             } else if (pendingPinAction === 'logout') {
                 stopCameraTracks();

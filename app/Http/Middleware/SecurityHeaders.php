@@ -18,7 +18,11 @@ class SecurityHeaders
         /** @var Response $response */
         $response = $next($request);
 
-        $csp = implode('; ', [
+        $isHttps = $request->isSecure()
+            || str_contains(strtolower((string) $request->header('x-forwarded-proto')), 'https')
+            || str_starts_with(strtolower((string) config('app.url')), 'https://');
+
+        $cspDirectives = [
             "default-src 'self'",
             "script-src 'self' 'nonce-{$nonce}'",
             "style-src 'self' 'unsafe-inline'",
@@ -29,7 +33,14 @@ class SecurityHeaders
             "object-src 'none'",
             "base-uri 'self'",
             "frame-ancestors 'self'",
-        ]);
+        ];
+
+        if ($isHttps) {
+            $cspDirectives[] = 'upgrade-insecure-requests';
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+
+        $csp = implode('; ', $cspDirectives);
 
         $response->headers->set('Content-Security-Policy', $csp);
         $response->headers->set('X-Content-Type-Options', 'nosniff');

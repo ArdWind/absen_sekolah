@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Laporan Ringkasan Kehadiran — SMK AL-MANAR ISLAMIC SCHOOL</title>
+    <title>Laporan Ringkasan Kehadiran — SMK My School</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
     <style>
         @page {
@@ -86,10 +86,10 @@
 
     <!-- Kop Surat -->
     <header class="kop-surat">
-        <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK AL-MANAR" class="kop-logo">
+        <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK My School" class="kop-logo">
         <div class="flex-grow-1 text-center">
             <div class="text-uppercase fw-bold" style="font-size: 16px; letter-spacing: 0.04em;">
-                SMK AL-MANAR ISLAMIC SCHOOL
+                SMK My School
             </div>
             <div class="fw-semibold text-secondary" style="font-size: 12px;">
                 LAPORAN RINGKASAN &amp; PERINGKAT KEHADIRAN {{ $activeTab === 'murid' ? 'MURID' : 'KARYAWAN' }}

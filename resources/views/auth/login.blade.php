@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — SMK AL-MANAR ISLAMIC SCHOOL</title>
+    <title>Login — SMK My School</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -55,15 +55,15 @@
 </head>
 <body>
     <header class="login-header">
-        <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK AL-MANAR">
-        <h4>SMK AL-MANAR ISLAMIC SCHOOL</h4>
+        <img src="{{ asset('assets/logo.png') }}" alt="Logo SMK My School">
+        <h4>SMK My School</h4>
     </header>
 
     <main class="hero">
         <div class="card-login">
             <div class="text-center mb-4">
                 <img src="{{ asset('assets/logo.png') }}" alt="Logo" class="logo-center">
-                <h5 class="fw-bold text-dark mb-1">Sistem Presensi Kiosk</h5>
+                <h5 class="fw-bold text-dark mb-1">Sistem Absensi Sekolah</h5>
                 <p class="text-muted small mb-0">Masuk dengan Nomor Induk, Email, atau Kode Device</p>
             </div>
 

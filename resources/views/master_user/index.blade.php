@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Master User — SMK AL-MANAR')
+@section('title', 'Master User — SMK My School')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h3 class="fw-bold text-dark mb-1">Master User</h3>
-        <p class="text-muted small mb-0">Data siswa, guru, karyawan, dan akun perangkat Kiosk.</p>
+        <p class="text-muted small mb-0">Data siswa, guru, karyawan, dan akun perangkat absensi.</p>
     </div>
     @canMenu('master_user', 'create')
     <button type="button" command="show-modal" commandfor="modal-add-user" class="btn btn-primary fw-semibold">
@@ -101,6 +101,7 @@
                     <th>Nama Lengkap</th>
                     <th>Grup / Kelas</th>
                     <th>QR ID</th>
+                    <th>ID Card</th>
                 </tr>
             </thead>
             <tbody>
@@ -117,6 +118,7 @@
                                 'Kelas' => $u->kelas ? $u->kelas->nama_kelas.' '.$u->kelas->jurusan : '-',
                                 'Status Wajah' => $u->id_face ? 'Terdaftar' : 'Belum',
                                 'QR ID' => $u->id_qr,
+                                'Status ID Card' => $u->id_emoney ? 'Terdaftar' : 'Belum',
                                 'Email' => $u->notif_mail ?? '-',
                                 'WhatsApp' => $u->notif_wa ?? '-',
                             ],
@@ -129,6 +131,7 @@
                                 'user_group_uid' => $u->user_group_uid,
                                 'kelas_uid' => $u->kelas_uid ?? '',
                                 'jenis_kelamin' => $u->jenis_kelamin ?? '',
+                                'id_emoney' => $u->id_emoney ?? '',
                                 'notif_mail' => $u->notif_mail ?? '',
                                 'notif_wa' => $u->notif_wa ?? '',
                             ],
@@ -160,9 +163,16 @@
                             {{ $u->id_qr }}
                         </button>
                     </td>
+                    <td>
+                        @if($u->id_emoney)
+                            <span class="badge bg-success">Terdaftar</span>
+                        @else
+                            <span class="badge bg-light text-dark border">Belum</span>
+                        @endif
+                    </td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data user.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data user.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -224,6 +234,10 @@
                 <div class="col-md-6">
                     <label for="notif_wa" class="form-label small fw-semibold">No. WhatsApp</label>
                     <input id="notif_wa" name="notif_wa" type="text" class="form-control" placeholder="628123456789">
+                </div>
+                <div class="col-12">
+                    <label for="id_emoney" class="form-label small fw-semibold">ID Card (Opsional)</label>
+                    <input id="id_emoney" name="id_emoney" type="password" autocomplete="off" class="form-control font-monospace" placeholder="Tap/scan kartu jika ingin mendaftarkan">
                 </div>
             </div>
         </div>
@@ -288,6 +302,10 @@
                     <label for="edit_notif_wa" class="form-label small fw-semibold">No. WhatsApp</label>
                     <input id="edit_notif_wa" name="notif_wa" type="text" class="form-control" placeholder="628123456789">
                 </div>
+                <div class="col-12">
+                    <label for="edit_id_emoney" class="form-label small fw-semibold">ID Card (Opsional)</label>
+                    <input id="edit_id_emoney" name="id_emoney" type="password" autocomplete="off" class="form-control font-monospace" placeholder="Kosongkan untuk menghapus / tap kartu baru">
+                </div>
             </div>
         </div>
         <div class="dialog-footer">
@@ -312,7 +330,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <img id="card-logo-img" src="{{ asset('assets/logo.png') }}" alt="Logo" style="width:34px;height:34px;object-fit:contain;">
                         <div>
-                            <div class="fw-bold" style="font-size:11px;line-height:1.2;">SMK AL-MANAR</div>
+                            <div class="fw-bold" style="font-size:11px;line-height:1.2;">SMK My School</div>
                             <div style="font-size:8px;letter-spacing:0.8px;color:#cbd5e1;">ISLAMIC SCHOOL</div>
                         </div>
                     </div>
@@ -423,7 +441,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 26px "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText('SMK AL-MANAR', 130, 66);
+        ctx.fillText('SMK My School', 130, 66);
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '18px "Segoe UI", Arial, sans-serif';
         ctx.fillText('ISLAMIC SCHOOL', 130, 96);

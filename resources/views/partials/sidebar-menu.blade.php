@@ -98,6 +98,6 @@
 
 @if(auth()->user()->isAdmin())
     <a href="{{ route('v1.kiosk.index', ['mode' => 'register']) }}" class="sidebar-top-link text-info border-top border-secondary pt-3 mt-3">
-        Buka Mode Kiosk
+        Buka Halaman Absensi
     </a>
 @endif

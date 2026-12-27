@@ -13,6 +13,7 @@ return new class extends Migration
             $table->boolean('is_face_active')->default(true);
             $table->boolean('is_qr_active')->default(true);
             $table->boolean('is_finger_active')->default(false);
+            $table->boolean('is_emoney_active')->default(false);
             $table->boolean('is_notif_email')->default(false);
             $table->boolean('is_notif_wa')->default(false);
             $table->string('wa_api_url')->nullable();
