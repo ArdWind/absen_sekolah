@@ -61,6 +61,25 @@ class AuthConfigController extends Controller
             ->orderBy('nama_lengkap')
             ->get();
 
+        $envMinio = [
+            'endpoint' => (string) config('filesystems.disks.minio.endpoint', 'http://minio:9000'),
+            'region' => (string) config('filesystems.disks.minio.region', 'us-east-1'),
+            'bucket' => (string) config('filesystems.disks.minio.bucket', 'absensi-kiosk'),
+            'key' => (string) config('filesystems.disks.minio.key', ''),
+            'has_secret' => ! empty(config('filesystems.disks.minio.secret')),
+            'use_path_style' => (bool) config('filesystems.disks.minio.use_path_style_endpoint', true),
+        ];
+
+        $envMail = [
+            'host' => (string) config('mail.mailers.smtp.host', '127.0.0.1'),
+            'port' => (int) config('mail.mailers.smtp.port', 1025),
+            'encryption' => (string) (config('mail.mailers.smtp.scheme') ?? ''),
+            'username' => (string) (config('mail.mailers.smtp.username') ?? ''),
+            'has_password' => ! empty(config('mail.mailers.smtp.password')),
+            'from_address' => (string) config('mail.from.address', 'absensi@sekolah.sch.id'),
+            'from_name' => (string) config('mail.from.name', 'Sistem Absensi Sekolah'),
+        ];
+
         return view('auth_config.index', compact(
             'config',
             'groups',
@@ -69,7 +88,9 @@ class AuthConfigController extends Controller
             'accessMap',
             'activeTab',
             'menuCapabilities',
-            'kioskDevices'
+            'kioskDevices',
+            'envMinio',
+            'envMail'
         ));
     }
 
@@ -81,11 +102,13 @@ class AuthConfigController extends Controller
             'jam_pulang_mulai' => ['nullable'],
             'wa_api_url' => ['nullable', 'url', 'max:255'],
             'wa_api_token' => ['nullable', 'string'],
+            'minio_source' => ['nullable', 'in:env,db'],
             'minio_endpoint' => ['nullable', 'url', 'max:255'],
             'minio_region' => ['nullable', 'string', 'max:64'],
             'minio_bucket' => ['nullable', 'string', 'max:100'],
             'minio_access_key' => ['nullable', 'string', 'max:150'],
             'minio_secret_key' => ['nullable', 'string'],
+            'mail_source' => ['nullable', 'in:env,db'],
             'mail_host' => ['nullable', 'string', 'max:150'],
             'mail_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'mail_username' => ['nullable', 'string', 'max:150'],
@@ -118,19 +141,23 @@ class AuthConfigController extends Controller
             'kiosk_pin' => $validated['kiosk_pin'] ?? $config->kiosk_pin,
             'jam_masuk_batas' => $validated['jam_masuk_batas'] ?? $config->jam_masuk_batas,
             'jam_pulang_mulai' => $validated['jam_pulang_mulai'] ?? $config->jam_pulang_mulai,
-            'minio_endpoint' => $validated['minio_endpoint'] ?? $config->minio_endpoint,
-            'minio_region' => $validated['minio_region'] ?? ($config->minio_region ?: 'us-east-1'),
-            'minio_bucket' => $validated['minio_bucket'] ?? ($config->minio_bucket ?: 'absensi-kiosk'),
-            'minio_access_key' => $validated['minio_access_key'] ?? $config->minio_access_key,
-            'minio_secret_key' => $validated['minio_secret_key'] ?? $config->minio_secret_key,
-            'minio_use_path_style' => $request->boolean('minio_use_path_style'),
-            'mail_host' => $validated['mail_host'] ?? $config->mail_host,
-            'mail_port' => $validated['mail_port'] ?? ($config->mail_port ?: 1025),
-            'mail_username' => $validated['mail_username'] ?? null,
-            'mail_password' => $validated['mail_password'] ?? null,
-            'mail_encryption' => $validated['mail_encryption'] ?? null,
-            'mail_from_address' => $validated['mail_from_address'] ?? $config->mail_from_address,
-            'mail_from_name' => $validated['mail_from_name'] ?? $config->mail_from_name,
+            'minio_source' => $validated['minio_source'] ?? ($config->minio_source ?: 'env'),
+            'minio_endpoint' => $request->has('minio_endpoint') ? ($validated['minio_endpoint'] ?: $config->minio_endpoint) : $config->minio_endpoint,
+            'minio_region' => $request->has('minio_region') ? ($validated['minio_region'] ?: ($config->minio_region ?: 'us-east-1')) : $config->minio_region,
+            'minio_bucket' => $request->has('minio_bucket') ? ($validated['minio_bucket'] ?: ($config->minio_bucket ?: 'absensi-kiosk')) : $config->minio_bucket,
+            'minio_access_key' => $request->has('minio_access_key') ? ($validated['minio_access_key'] ?: $config->minio_access_key) : $config->minio_access_key,
+            'minio_secret_key' => ($request->filled('minio_secret_key')) ? $validated['minio_secret_key'] : $config->minio_secret_key,
+            'minio_use_path_style' => $request->has('minio_source') && $request->input('minio_source') === 'db'
+                ? $request->boolean('minio_use_path_style')
+                : $config->minio_use_path_style,
+            'mail_source' => $validated['mail_source'] ?? ($config->mail_source ?: 'env'),
+            'mail_host' => $request->has('mail_host') ? ($validated['mail_host'] ?: $config->mail_host) : $config->mail_host,
+            'mail_port' => $request->has('mail_port') ? ($validated['mail_port'] ?: ($config->mail_port ?: 1025)) : $config->mail_port,
+            'mail_username' => $request->has('mail_username') ? ($validated['mail_username'] ?? null) : $config->mail_username,
+            'mail_password' => ($request->filled('mail_password')) ? $validated['mail_password'] : $config->mail_password,
+            'mail_encryption' => $request->has('mail_encryption') ? ($validated['mail_encryption'] ?? null) : $config->mail_encryption,
+            'mail_from_address' => $request->has('mail_from_address') ? ($validated['mail_from_address'] ?: $config->mail_from_address) : $config->mail_from_address,
+            'mail_from_name' => $request->has('mail_from_name') ? ($validated['mail_from_name'] ?: $config->mail_from_name) : $config->mail_from_name,
             'is_maintenance' => ($validated['app_mode'] ?? ($config->is_maintenance ? 'maintenance' : 'online')) === 'maintenance',
             'maintenance_message' => $validated['maintenance_message'] ?? $config->maintenance_message,
         ]);
@@ -171,27 +198,55 @@ class AuthConfigController extends Controller
             ->with('success', 'General Config berhasil disimpan ke database.');
     }
 
-    public function testMinio(Request $request): JsonResponse
+    /**
+     * Build S3Client from active (.env or DB) or test-form MinIO configuration.
+     *
+     * @return array{client:S3Client,bucket:string,endpoint:string,source:string}
+     */
+    private function buildMinioClient(?Request $request = null): array
     {
         $config = AuthConfig::current();
-        $endpoint = $request->input('minio_endpoint') ?: ($config->minio_endpoint ?: config('filesystems.disks.minio.endpoint'));
-        $region = $request->input('minio_region') ?: ($config->minio_region ?: 'us-east-1');
-        $bucket = $request->input('minio_bucket') ?: ($config->minio_bucket ?: 'absensi-kiosk');
-        $key = $request->input('minio_access_key') ?: ($config->minio_access_key ?: config('filesystems.disks.minio.key'));
-        $secret = $request->input('minio_secret_key') ?: ($config->minio_secret_key ?: config('filesystems.disks.minio.secret'));
+        $resolved = $config->resolveMinioConfig();
 
+        $source = $request?->input('minio_source') ?: $resolved['source'];
+        if ($source === 'db' && $request) {
+            $endpoint = $request->input('minio_endpoint') ?: $resolved['endpoint'];
+            $region = $request->input('minio_region') ?: $resolved['region'];
+            $bucket = $request->input('minio_bucket') ?: $resolved['bucket'];
+            $key = $request->input('minio_access_key') ?: $resolved['key'];
+            $secret = $request->input('minio_secret_key') ?: $resolved['secret'];
+            $pathStyle = $request->has('minio_use_path_style')
+                ? $request->boolean('minio_use_path_style')
+                : $resolved['use_path_style'];
+        } else {
+            $envDisk = config('filesystems.disks.minio', []);
+            $endpoint = (string) ($envDisk['endpoint'] ?? $resolved['endpoint']);
+            $region = (string) ($envDisk['region'] ?? $resolved['region']);
+            $bucket = (string) ($envDisk['bucket'] ?? $resolved['bucket']);
+            $key = (string) ($envDisk['key'] ?? $resolved['key']);
+            $secret = (string) ($envDisk['secret'] ?? $resolved['secret']);
+            $pathStyle = (bool) ($envDisk['use_path_style_endpoint'] ?? $resolved['use_path_style']);
+        }
+
+        $client = new S3Client([
+            'version' => 'latest',
+            'region' => $region ?: 'us-east-1',
+            'endpoint' => $endpoint,
+            'use_path_style_endpoint' => $pathStyle,
+            'credentials' => [
+                'key' => (string) $key,
+                'secret' => (string) $secret,
+            ],
+            'http' => ['timeout' => 10, 'connect_timeout' => 4],
+        ]);
+
+        return compact('client', 'bucket', 'endpoint', 'source');
+    }
+
+    public function testMinio(Request $request): JsonResponse
+    {
         try {
-            $client = new S3Client([
-                'version' => 'latest',
-                'region' => $region,
-                'endpoint' => $endpoint,
-                'use_path_style_endpoint' => true,
-                'credentials' => [
-                    'key' => (string) $key,
-                    'secret' => (string) $secret,
-                ],
-                'http' => ['timeout' => 5, 'connect_timeout' => 3],
-            ]);
+            ['client' => $client, 'bucket' => $bucket, 'endpoint' => $endpoint, 'source' => $source] = $this->buildMinioClient($request);
 
             $buckets = $client->listBuckets();
             $exists = $client->doesBucketExist($bucket);
@@ -200,11 +255,11 @@ class AuthConfigController extends Controller
             }
 
             $count = count($buckets['Buckets'] ?? []);
-            self::logAudit('TEST_MINIO', "Uji koneksi MinIO berhasil ({$endpoint}, bucket {$bucket}).");
+            self::logAudit('TEST_MINIO', "Uji koneksi MinIO [{$source}] berhasil ({$endpoint}, bucket {$bucket}).");
 
             return response()->json([
                 'ok' => true,
-                'message' => "Koneksi MinIO berhasil ({$endpoint}). Bucket '{$bucket}' siap digunakan (total {$count} bucket).",
+                'message' => "Koneksi MinIO berhasil ({$endpoint}, sumber: ".strtoupper($source)."). Bucket '{$bucket}' siap digunakan (total {$count} bucket).",
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -214,22 +269,177 @@ class AuthConfigController extends Controller
         }
     }
 
+    public function minioList(Request $request): JsonResponse
+    {
+        $prefix = ltrim((string) $request->query('prefix', ''), '/');
+
+        try {
+            ['client' => $client, 'bucket' => $bucket, 'source' => $source] = $this->buildMinioClient();
+
+            if (! $client->doesBucketExist($bucket)) {
+                $client->createBucket(['Bucket' => $bucket]);
+            }
+
+            $result = $client->listObjectsV2([
+                'Bucket' => $bucket,
+                'Prefix' => $prefix,
+                'Delimiter' => '/',
+                'MaxKeys' => 500,
+            ]);
+
+            $folders = [];
+            foreach ($result['CommonPrefixes'] ?? [] as $cp) {
+                $fullPrefix = (string) ($cp['Prefix'] ?? '');
+                if ($fullPrefix !== '' && $fullPrefix !== $prefix) {
+                    $folders[] = [
+                        'prefix' => $fullPrefix,
+                        'name' => trim(substr($fullPrefix, strlen($prefix)), '/'),
+                    ];
+                }
+            }
+
+            $previewableExt = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'pdf', 'txt', 'json', 'csv', 'log'];
+            $files = [];
+            foreach ($result['Contents'] ?? [] as $obj) {
+                $key = (string) ($obj['Key'] ?? '');
+                if ($key === '' || $key === $prefix || str_ends_with($key, '/')) {
+                    continue;
+                }
+                $name = substr($key, strlen($prefix));
+                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                $lastMod = $obj['LastModified'] ?? null;
+                $files[] = [
+                    'key' => $key,
+                    'name' => $name,
+                    'size' => (int) ($obj['Size'] ?? 0),
+                    'last_modified' => $lastMod instanceof \DateTimeInterface ? $lastMod->format('d M Y H:i') : '-',
+                    'is_previewable' => in_array($ext, $previewableExt, true),
+                    'ext' => $ext,
+                ];
+            }
+
+            return response()->json([
+                'ok' => true,
+                'source' => strtoupper($source),
+                'bucket' => $bucket,
+                'prefix' => $prefix,
+                'folders' => $folders,
+                'files' => $files,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Gagal memuat isi MinIO: '.$e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function minioView(Request $request)
+    {
+        return $this->streamMinioObject($request, false);
+    }
+
+    public function minioDownload(Request $request)
+    {
+        return $this->streamMinioObject($request, true);
+    }
+
+    private function streamMinioObject(Request $request, bool $asAttachment)
+    {
+        $key = (string) $request->query('key', '');
+        if ($key === '' || str_contains($key, '..')) {
+            abort(400, 'Key file tidak valid.');
+        }
+
+        ['client' => $client, 'bucket' => $bucket] = $this->buildMinioClient();
+        $obj = $client->getObject(['Bucket' => $bucket, 'Key' => $key]);
+        $filename = basename($key) ?: 'file';
+        $contentType = (string) ($obj['ContentType'] ?? 'application/octet-stream');
+        $disposition = $asAttachment ? 'attachment' : 'inline';
+
+        return response((string) $obj['Body'], 200, [
+            'Content-Type' => $contentType,
+            'Content-Disposition' => $disposition.'; filename="'.addslashes($filename).'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function minioBackup(Request $request)
+    {
+        $prefix = ltrim((string) $request->query('prefix', ''), '/');
+        ['client' => $client, 'bucket' => $bucket] = $this->buildMinioClient();
+
+        if (! $client->doesBucketExist($bucket)) {
+            return back()->withErrors(['minio' => "Bucket '{$bucket}' belum ada di MinIO."]);
+        }
+
+        $zipPath = tempnam(sys_get_temp_dir(), 'minio_backup_').'.zip';
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            return back()->withErrors(['minio' => 'Gagal membuat arsip ZIP backup.']);
+        }
+
+        $fileCount = 0;
+        $continuationToken = null;
+        do {
+            $params = ['Bucket' => $bucket, 'Prefix' => $prefix];
+            if ($continuationToken) {
+                $params['ContinuationToken'] = $continuationToken;
+            }
+            $res = $client->listObjectsV2($params);
+            foreach ($res['Contents'] ?? [] as $item) {
+                $key = (string) ($item['Key'] ?? '');
+                if ($key === '' || str_ends_with($key, '/')) {
+                    continue;
+                }
+                $obj = $client->getObject(['Bucket' => $bucket, 'Key' => $key]);
+                $zip->addFromString($key, (string) $obj['Body']);
+                $fileCount++;
+            }
+            $continuationToken = ! empty($res['IsTruncated']) ? ($res['NextContinuationToken'] ?? null) : null;
+        } while ($continuationToken);
+
+        if ($fileCount === 0) {
+            $zip->addFromString('README.txt', "Bucket '{$bucket}' kosong pada ".now()->format('d M Y H:i:s').".\n");
+        }
+        $zip->close();
+
+        self::logAudit('BACKUP_MINIO', "Download backup ZIP MinIO bucket {$bucket} ({$fileCount} file).");
+
+        $downloadName = 'backup-minio-'.preg_replace('/[^a-zA-Z0-9_-]/', '-', $bucket).'-'.now()->format('Ymd-His').'.zip';
+
+        return response()->download($zipPath, $downloadName)->deleteFileAfterSend(true);
+    }
+
     public function testEmail(Request $request): JsonResponse
     {
         $config = AuthConfig::current();
-        $target = $request->input('test_email') ?: ($config->mail_from_address ?: 'test@sekolah.sch.id');
+        $resolved = $config->resolveMailConfig();
+        $source = $request->input('mail_source') ?: $resolved['source'];
+
+        if ($source === 'db') {
+            $host = $request->input('mail_host') ?: $resolved['host'];
+            $port = (int) ($request->input('mail_port') ?: $resolved['port']);
+            $username = $request->input('mail_username') ?? $resolved['username'];
+            $password = $request->input('mail_password') ?: $resolved['password'];
+            $encryption = $request->input('mail_encryption') ?? $resolved['encryption'];
+            $fromAddr = $request->input('mail_from_address') ?: $resolved['from_address'];
+            $fromName = $request->input('mail_from_name') ?: $resolved['from_name'];
+        } else {
+            $host = (string) config('mail.mailers.smtp.host', $resolved['host']);
+            $port = (int) config('mail.mailers.smtp.port', $resolved['port']);
+            $username = config('mail.mailers.smtp.username');
+            $password = config('mail.mailers.smtp.password');
+            $encryption = config('mail.mailers.smtp.scheme');
+            $fromAddr = (string) config('mail.from.address', $resolved['from_address']);
+            $fromName = (string) config('mail.from.name', $resolved['from_name']);
+        }
+
+        $target = $request->input('test_email') ?: ($fromAddr ?: 'test@sekolah.sch.id');
 
         if (! filter_var($target, FILTER_VALIDATE_EMAIL)) {
             return response()->json(['ok' => false, 'message' => 'Alamat email tujuan test tidak valid.'], 422);
         }
-
-        $host = $request->input('mail_host') ?: ($config->mail_host ?: config('mail.mailers.smtp.host'));
-        $port = (int) ($request->input('mail_port') ?: ($config->mail_port ?: config('mail.mailers.smtp.port', 1025)));
-        $username = $request->input('mail_username') ?? $config->mail_username;
-        $password = $request->input('mail_password') ?? $config->mail_password;
-        $encryption = $request->input('mail_encryption') ?? $config->mail_encryption;
-        $fromAddr = $request->input('mail_from_address') ?: ($config->mail_from_address ?: 'absensi@sekolah.sch.id');
-        $fromName = $request->input('mail_from_name') ?: ($config->mail_from_name ?: config('app.name'));
 
         try {
             config([
@@ -247,11 +457,11 @@ class AuthConfigController extends Controller
                 $mail->to($target)->subject('Test Koneksi SMTP — Sistem Absensi Sekolah');
             });
 
-            self::logAudit('TEST_EMAIL', "Uji kirim email SMTP ke {$target} berhasil.");
+            self::logAudit('TEST_EMAIL', "Uji kirim email SMTP [{$source}] ke {$target} berhasil.");
 
             return response()->json([
                 'ok' => true,
-                'message' => "Email percobaan berhasil dikirim ke {$target} melalui {$host}:{$port}.",
+                'message' => "Email percobaan berhasil dikirim ke {$target} melalui {$host}:{$port} (sumber: ".strtoupper($source).").",
             ]);
         } catch (\Throwable $e) {
             return response()->json([

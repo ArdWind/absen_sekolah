@@ -156,83 +156,174 @@
 
                     <!-- TAB 2: MINIO STORAGE -->
                     <div class="tab-pane fade {{ $activeTab === 'minio' ? 'show active' : '' }}" id="tab-minio" role="tabpanel">
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                <label for="minio_endpoint" class="form-label small fw-semibold">MinIO Endpoint URL</label>
-                                <input id="minio_endpoint" name="minio_endpoint" type="url" class="form-control" value="{{ old('minio_endpoint', $config->minio_endpoint ?? 'http://minio:9000') }}" placeholder="http://minio:9000">
-                            </div>
-                            <div class="col-md-3">
-                                <label for="minio_region" class="form-label small fw-semibold">Region</label>
-                                <input id="minio_region" name="minio_region" type="text" class="form-control" value="{{ old('minio_region', $config->minio_region ?? 'us-east-1') }}">
-                            </div>
-                            <div class="col-md-3">
-                                <label for="minio_bucket" class="form-label small fw-semibold">Bucket</label>
-                                <input id="minio_bucket" name="minio_bucket" type="text" class="form-control" value="{{ old('minio_bucket', $config->minio_bucket ?? 'absensi-kiosk') }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label for="minio_access_key" class="form-label small fw-semibold">Access Key</label>
-                                <input id="minio_access_key" name="minio_access_key" type="text" class="form-control" value="{{ old('minio_access_key', $config->minio_access_key ?? 'root') }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label for="minio_secret_key" class="form-label small fw-semibold">Secret Key</label>
-                                <input id="minio_secret_key" name="minio_secret_key" type="password" class="form-control" value="{{ old('minio_secret_key', $config->minio_secret_key ?? 'localminio') }}">
+                        @php $minioSource = old('minio_source', $config->minio_source ?? 'env'); @endphp
+                        <div class="p-3 border rounded bg-light mb-3">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div>
+                                    <div class="fw-semibold small">Sumber Konfigurasi MinIO</div>
+                                    <div class="text-muted" style="font-size:.8rem;">Default menggunakan <code>.env</code> server. Ubah ke Database jika ingin override manual.</div>
+                                </div>
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Sumber Konfigurasi MinIO">
+                                    <input type="radio" class="btn-check" name="minio_source" id="minio_source_env" value="env" @checked($minioSource === 'env')>
+                                    <label class="btn btn-outline-primary fw-semibold" for="minio_source_env">Dari .env (Default)</label>
+                                    <input type="radio" class="btn-check" name="minio_source" id="minio_source_db" value="db" @checked($minioSource === 'db')>
+                                    <label class="btn btn-outline-primary fw-semibold" for="minio_source_db">Dari Database</label>
+                                </div>
                             </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="d-inline-flex align-items-center gap-2 small fw-semibold">
-                                <input type="checkbox" switch name="minio_use_path_style" value="1" @checked($config->minio_use_path_style ?? true)>
-                                Use Path Style Endpoint
-                            </label>
+
+                        <div id="minio-env-preview" class="alert alert-info small mb-3 {{ $minioSource === 'env' ? '' : 'd-none' }}">
+                            <div class="fw-semibold mb-1">Menggunakan Konfigurasi <code>.env</code> Aktif:</div>
+                            <div class="row g-2">
+                                <div class="col-md-4"><strong>Endpoint:</strong> <code>{{ $envMinio['endpoint'] }}</code></div>
+                                <div class="col-md-2"><strong>Region:</strong> <code>{{ $envMinio['region'] }}</code></div>
+                                <div class="col-md-3"><strong>Bucket:</strong> <code>{{ $envMinio['bucket'] }}</code></div>
+                                <div class="col-md-3"><strong>Access Key:</strong> <code>{{ $envMinio['key'] ?: '-' }}</code> (Secret: {{ $envMinio['has_secret'] ? 'Tersimpan' : 'Kosong' }})</div>
+                            </div>
+                        </div>
+
+                        <div id="minio-db-fields" class="{{ $minioSource === 'db' ? '' : 'd-none' }}">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="minio_endpoint" class="form-label small fw-semibold">MinIO Endpoint URL</label>
+                                    <input id="minio_endpoint" name="minio_endpoint" type="url" class="form-control" value="{{ old('minio_endpoint', $config->minio_endpoint ?? $envMinio['endpoint']) }}" placeholder="http://minio:9000">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="minio_region" class="form-label small fw-semibold">Region</label>
+                                    <input id="minio_region" name="minio_region" type="text" class="form-control" value="{{ old('minio_region', $config->minio_region ?? $envMinio['region']) }}">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="minio_bucket" class="form-label small fw-semibold">Bucket</label>
+                                    <input id="minio_bucket" name="minio_bucket" type="text" class="form-control" value="{{ old('minio_bucket', $config->minio_bucket ?? $envMinio['bucket']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="minio_access_key" class="form-label small fw-semibold">Access Key</label>
+                                    <input id="minio_access_key" name="minio_access_key" type="text" class="form-control" value="{{ old('minio_access_key', $config->minio_access_key ?? $envMinio['key']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="minio_secret_key" class="form-label small fw-semibold">Secret Key</label>
+                                    <input id="minio_secret_key" name="minio_secret_key" type="password" class="form-control" value="" placeholder="Kosongkan jika tidak mengubah secret">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="d-inline-flex align-items-center gap-2 small fw-semibold">
+                                    <input type="checkbox" switch name="minio_use_path_style" value="1" @checked($config->minio_use_path_style ?? true)>
+                                    Use Path Style Endpoint
+                                </label>
+                            </div>
                         </div>
 
                         <div id="minio-test-result" class="alert d-none small mb-3"></div>
 
-                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
                             <button id="btn-test-minio" type="button" class="btn btn-outline-dark fw-semibold">Cek Koneksi MinIO</button>
                             <button type="submit" class="btn btn-primary px-4 fw-semibold">Simpan Konfigurasi</button>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- MINIO FILE BROWSER & BACKUP -->
+                        <div class="border rounded p-3 bg-light">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <div>
+                                    <h6 class="fw-bold mb-0">Browser File &amp; Backup MinIO</h6>
+                                    <div id="minio-browser-meta" class="text-muted small">Memuat isi bucket...</div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button id="btn-minio-up" type="button" class="btn btn-sm btn-outline-secondary d-none">Naik Folder</button>
+                                    <button id="btn-minio-refresh" type="button" class="btn btn-sm btn-outline-dark">Muat Ulang</button>
+                                    <a id="btn-minio-backup" href="{{ route('v1.auth-config.minio.backup') }}" class="btn btn-sm btn-success fw-semibold">Download Backup (.zip)</a>
+                                </div>
+                            </div>
+
+                            <div id="minio-browser-error" class="alert alert-warning small d-none mb-2"></div>
+
+                            <div class="table-responsive bg-white rounded border">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Nama Folder / File</th>
+                                            <th style="width:120px;">Ukuran</th>
+                                            <th style="width:160px;">Diubah</th>
+                                            <th class="text-end" style="width:170px;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="minio-browser-body">
+                                        <tr><td colspan="4" class="text-center text-muted py-3">Klik "Muat Ulang" atau tunggu memuat...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
 
                     <!-- TAB 3: EMAIL SMTP -->
                     <div class="tab-pane fade {{ $activeTab === 'email' ? 'show active' : '' }}" id="tab-email" role="tabpanel">
-                        <div class="mb-3">
-                            <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-light" style="max-width:340px;">
+                        @php $mailSource = old('mail_source', $config->mail_source ?? 'env'); @endphp
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                            <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-light" style="min-width:290px;">
                                 <span class="fw-semibold small">Aktifkan Notifikasi Email</span>
                                 <input type="checkbox" switch name="is_notif_email" value="1" @checked($config->is_notif_email)>
                             </label>
+
+                            <div class="p-3 border rounded bg-light flex-grow-1">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <div class="fw-semibold small">Sumber Konfigurasi Email (SMTP)</div>
+                                        <div class="text-muted" style="font-size:.8rem;">Default menggunakan <code>.env</code> server.</div>
+                                    </div>
+                                    <div class="btn-group btn-group-sm" role="group" aria-label="Sumber Konfigurasi Email">
+                                        <input type="radio" class="btn-check" name="mail_source" id="mail_source_env" value="env" @checked($mailSource === 'env')>
+                                        <label class="btn btn-outline-primary fw-semibold" for="mail_source_env">Dari .env (Default)</label>
+                                        <input type="radio" class="btn-check" name="mail_source" id="mail_source_db" value="db" @checked($mailSource === 'db')>
+                                        <label class="btn btn-outline-primary fw-semibold" for="mail_source_db">Dari Database</label>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-5">
-                                <label for="mail_host" class="form-label small fw-semibold">SMTP Host</label>
-                                <input id="mail_host" name="mail_host" type="text" class="form-control" value="{{ old('mail_host', $config->mail_host ?? 'mailpit') }}" placeholder="mailpit atau smtp.gmail.com">
+
+                        <div id="mail-env-preview" class="alert alert-info small mb-3 {{ $mailSource === 'env' ? '' : 'd-none' }}">
+                            <div class="fw-semibold mb-1">Menggunakan Konfigurasi SMTP <code>.env</code> Aktif:</div>
+                            <div class="row g-2">
+                                <div class="col-md-4"><strong>Host:</strong> <code>{{ $envMail['host'] }}:{{ $envMail['port'] }}</code></div>
+                                <div class="col-md-4"><strong>Username:</strong> <code>{{ $envMail['username'] ?: '-' }}</code> ({{ $envMail['has_password'] ? 'Password tersimpan' : 'Tanpa password' }})</div>
+                                <div class="col-md-4"><strong>From:</strong> <code>{{ $envMail['from_address'] }}</code></div>
                             </div>
-                            <div class="col-md-3">
-                                <label for="mail_port" class="form-label small fw-semibold">SMTP Port</label>
-                                <input id="mail_port" name="mail_port" type="number" class="form-control" value="{{ old('mail_port', $config->mail_port ?? 1025) }}">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="mail_encryption" class="form-label small fw-semibold">Encryption</label>
-                                <select id="mail_encryption" name="mail_encryption" class="form-select">
-                                    <option value="" @selected(empty($config->mail_encryption))>None (Local / Mailpit)</option>
-                                    <option value="tls" @selected($config->mail_encryption === 'tls')>TLS</option>
-                                    <option value="ssl" @selected($config->mail_encryption === 'ssl')>SSL</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="mail_username" class="form-label small fw-semibold">SMTP Username</label>
-                                <input id="mail_username" name="mail_username" type="text" class="form-control" value="{{ old('mail_username', $config->mail_username) }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label for="mail_password" class="form-label small fw-semibold">SMTP Password</label>
-                                <input id="mail_password" name="mail_password" type="password" class="form-control" value="{{ old('mail_password', $config->mail_password) }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label for="mail_from_address" class="form-label small fw-semibold">From Email</label>
-                                <input id="mail_from_address" name="mail_from_address" type="email" class="form-control" value="{{ old('mail_from_address', $config->mail_from_address ?? 'absensi@sekolah.sch.id') }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label for="mail_from_name" class="form-label small fw-semibold">From Name</label>
-                                <input id="mail_from_name" name="mail_from_name" type="text" class="form-control" value="{{ old('mail_from_name', $config->mail_from_name ?? 'SMK My School') }}">
+                        </div>
+
+                        <div id="mail-db-fields" class="{{ $mailSource === 'db' ? '' : 'd-none' }}">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-5">
+                                    <label for="mail_host" class="form-label small fw-semibold">SMTP Host</label>
+                                    <input id="mail_host" name="mail_host" type="text" class="form-control" value="{{ old('mail_host', $config->mail_host ?? $envMail['host']) }}" placeholder="mailpit atau smtp.gmail.com">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="mail_port" class="form-label small fw-semibold">SMTP Port</label>
+                                    <input id="mail_port" name="mail_port" type="number" class="form-control" value="{{ old('mail_port', $config->mail_port ?? $envMail['port']) }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="mail_encryption" class="form-label small fw-semibold">Encryption</label>
+                                    <select id="mail_encryption" name="mail_encryption" class="form-select">
+                                        <option value="" @selected(empty($config->mail_encryption))>None (Local / Mailpit)</option>
+                                        <option value="tls" @selected($config->mail_encryption === 'tls')>TLS</option>
+                                        <option value="ssl" @selected($config->mail_encryption === 'ssl')>SSL</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="mail_username" class="form-label small fw-semibold">SMTP Username</label>
+                                    <input id="mail_username" name="mail_username" type="text" class="form-control" value="{{ old('mail_username', $config->mail_username) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="mail_password" class="form-label small fw-semibold">SMTP Password</label>
+                                    <input id="mail_password" name="mail_password" type="password" class="form-control" value="" placeholder="Kosongkan jika tidak mengubah password">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="mail_from_address" class="form-label small fw-semibold">From Email</label>
+                                    <input id="mail_from_address" name="mail_from_address" type="email" class="form-control" value="{{ old('mail_from_address', $config->mail_from_address ?? $envMail['from_address']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="mail_from_name" class="form-label small fw-semibold">From Name</label>
+                                    <input id="mail_from_name" name="mail_from_name" type="text" class="form-control" value="{{ old('mail_from_name', $config->mail_from_name ?? $envMail['from_name']) }}">
+                                </div>
                             </div>
                         </div>
 
@@ -438,8 +529,26 @@
         }
     }
 
+    document.querySelectorAll('input[name="minio_source"]').forEach(radio => {
+        radio.addEventListener('change', function () {
+            const isDb = this.value === 'db';
+            document.getElementById('minio-env-preview')?.classList.toggle('d-none', isDb);
+            document.getElementById('minio-db-fields')?.classList.toggle('d-none', !isDb);
+        });
+    });
+
+    document.querySelectorAll('input[name="mail_source"]').forEach(radio => {
+        radio.addEventListener('change', function () {
+            const isDb = this.value === 'db';
+            document.getElementById('mail-env-preview')?.classList.toggle('d-none', isDb);
+            document.getElementById('mail-db-fields')?.classList.toggle('d-none', !isDb);
+        });
+    });
+
     document.getElementById('btn-test-minio')?.addEventListener('click', function () {
+        const minioSource = document.querySelector('input[name="minio_source"]:checked')?.value || 'env';
         runConnectionTest('{{ route('v1.auth-config.test-minio') }}', {
+            minio_source: minioSource,
             minio_endpoint: document.getElementById('minio_endpoint').value,
             minio_region: document.getElementById('minio_region').value,
             minio_bucket: document.getElementById('minio_bucket').value,
@@ -449,7 +558,9 @@
     });
 
     document.getElementById('btn-test-email')?.addEventListener('click', function () {
+        const mailSource = document.querySelector('input[name="mail_source"]:checked')?.value || 'env';
         runConnectionTest('{{ route('v1.auth-config.test-email') }}', {
+            mail_source: mailSource,
             mail_host: document.getElementById('mail_host').value,
             mail_port: document.getElementById('mail_port').value,
             mail_encryption: document.getElementById('mail_encryption').value,
@@ -459,6 +570,149 @@
             mail_from_name: document.getElementById('mail_from_name').value,
             test_email: document.getElementById('test_email_target').value,
         }, 'email-test-result', this);
+    });
+
+    // MinIO File Browser
+    let currentMinioPrefix = '';
+    const minioListUrl = '{{ route('v1.auth-config.minio.list') }}';
+    const minioViewUrl = '{{ route('v1.auth-config.minio.view') }}';
+    const minioDownloadUrl = '{{ route('v1.auth-config.minio.download') }}';
+    const minioBackupUrl = '{{ route('v1.auth-config.minio.backup') }}';
+
+    function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    async function loadMinioBrowser(prefix = '') {
+        currentMinioPrefix = prefix;
+        const tbody = document.getElementById('minio-browser-body');
+        const meta = document.getElementById('minio-browser-meta');
+        const errEl = document.getElementById('minio-browser-error');
+        const upBtn = document.getElementById('btn-minio-up');
+        const backupBtn = document.getElementById('btn-minio-backup');
+
+        if (!tbody) return;
+        errEl.classList.add('d-none');
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Memuat...</td></tr>';
+        upBtn?.classList.toggle('d-none', !prefix);
+        if (backupBtn) {
+            backupBtn.href = minioBackupUrl + (prefix ? ('?prefix=' + encodeURIComponent(prefix)) : '');
+        }
+
+        try {
+            const res = await fetch(minioListUrl + '?prefix=' + encodeURIComponent(prefix), {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Gagal memuat bucket MinIO.');
+            }
+
+            meta.textContent = `Sumber: ${data.source} | Bucket: ${data.bucket} | Path: /${data.prefix}`;
+            tbody.innerHTML = '';
+
+            if (data.folders.length === 0 && data.files.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 4;
+                td.className = 'text-center text-muted py-3';
+                td.textContent = 'Folder ini masih kosong.';
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            data.folders.forEach(folder => {
+                const tr = document.createElement('tr');
+                const tdName = document.createElement('td');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-link btn-sm p-0 text-decoration-none fw-semibold';
+                btn.textContent = '📁 ' + folder.name;
+                btn.addEventListener('click', () => loadMinioBrowser(folder.prefix));
+                tdName.appendChild(btn);
+
+                const tdSize = document.createElement('td');
+                tdSize.className = 'text-muted small';
+                tdSize.textContent = 'Folder';
+
+                const tdMod = document.createElement('td');
+                tdMod.className = 'text-muted small';
+                tdMod.textContent = '-';
+
+                const tdAct = document.createElement('td');
+                tdAct.className = 'text-end';
+                const openBtn = document.createElement('button');
+                openBtn.type = 'button';
+                openBtn.className = 'btn btn-sm btn-outline-primary';
+                openBtn.textContent = 'Buka';
+                openBtn.addEventListener('click', () => loadMinioBrowser(folder.prefix));
+                tdAct.appendChild(openBtn);
+
+                tr.append(tdName, tdSize, tdMod, tdAct);
+                tbody.appendChild(tr);
+            });
+
+            data.files.forEach(file => {
+                const tr = document.createElement('tr');
+                const tdName = document.createElement('td');
+                tdName.className = 'small';
+                tdName.textContent = '📄 ' + file.name;
+
+                const tdSize = document.createElement('td');
+                tdSize.className = 'text-muted small';
+                tdSize.textContent = formatBytes(file.size);
+
+                const tdMod = document.createElement('td');
+                tdMod.className = 'text-muted small';
+                tdMod.textContent = file.last_modified;
+
+                const tdAct = document.createElement('td');
+                tdAct.className = 'text-end d-flex justify-content-end gap-1';
+
+                if (file.is_previewable) {
+                    const viewLink = document.createElement('a');
+                    viewLink.href = minioViewUrl + '?key=' + encodeURIComponent(file.key);
+                    viewLink.target = '_blank';
+                    viewLink.rel = 'noopener';
+                    viewLink.className = 'btn btn-sm btn-outline-secondary';
+                    viewLink.textContent = 'View';
+                    tdAct.appendChild(viewLink);
+                }
+
+                const dlLink = document.createElement('a');
+                dlLink.href = minioDownloadUrl + '?key=' + encodeURIComponent(file.key);
+                dlLink.className = 'btn btn-sm btn-outline-primary';
+                dlLink.textContent = 'Download';
+                tdAct.appendChild(dlLink);
+
+                tr.append(tdName, tdSize, tdMod, tdAct);
+                tbody.appendChild(tr);
+            });
+        } catch (err) {
+            meta.textContent = 'Tidak dapat terhubung ke MinIO';
+            errEl.textContent = err.message;
+            errEl.classList.remove('d-none');
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada data.</td></tr>';
+        }
+    }
+
+    document.getElementById('btn-minio-refresh')?.addEventListener('click', () => loadMinioBrowser(currentMinioPrefix));
+    document.getElementById('btn-minio-up')?.addEventListener('click', () => {
+        const trimmed = currentMinioPrefix.replace(/\/+$/, '');
+        const idx = trimmed.lastIndexOf('/');
+        loadMinioBrowser(idx >= 0 ? trimmed.slice(0, idx + 1) : '');
+    });
+
+    if (document.getElementById('tab-minio')?.classList.contains('active')) {
+        loadMinioBrowser('');
+    }
+    document.querySelector('[data-bs-target="#tab-minio"]')?.addEventListener('shown.bs.tab', () => {
+        loadMinioBrowser(currentMinioPrefix);
     });
 
     document.getElementById('btn-test-wa')?.addEventListener('click', function () {

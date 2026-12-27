@@ -46,15 +46,16 @@ class SendAttendanceNotificationJob implements ShouldQueue
 
         if ($config->is_notif_email && ! empty($user->notif_mail)) {
             try {
-                if (! empty($config->mail_host)) {
+                $mailCfg = $config->resolveMailConfig();
+                if (! empty($mailCfg['host'])) {
                     config([
-                        'mail.mailers.smtp.host' => $config->mail_host,
-                        'mail.mailers.smtp.port' => $config->mail_port ?: 1025,
-                        'mail.mailers.smtp.username' => $config->mail_username ?: null,
-                        'mail.mailers.smtp.password' => $config->mail_password ?: null,
-                        'mail.mailers.smtp.scheme' => $config->mail_encryption ?: null,
-                        'mail.from.address' => $config->mail_from_address ?: config('mail.from.address'),
-                        'mail.from.name' => $config->mail_from_name ?: config('mail.from.name'),
+                        'mail.mailers.smtp.host' => $mailCfg['host'],
+                        'mail.mailers.smtp.port' => $mailCfg['port'],
+                        'mail.mailers.smtp.username' => $mailCfg['username'],
+                        'mail.mailers.smtp.password' => $mailCfg['password'],
+                        'mail.mailers.smtp.scheme' => $mailCfg['encryption'],
+                        'mail.from.address' => $mailCfg['from_address'],
+                        'mail.from.name' => $mailCfg['from_name'],
                     ]);
                 }
 

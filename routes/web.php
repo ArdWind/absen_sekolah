@@ -86,6 +86,10 @@ Route::prefix('v1/admin')->name('v1.')->middleware(['auth', 'admin.only', 'check
         Route::get('/', [AuthConfigController::class, 'index'])->name('index');
         Route::put('/', [AuthConfigController::class, 'update'])->name('update');
         Route::post('/test-minio', [AuthConfigController::class, 'testMinio'])->name('test-minio');
+        Route::get('/minio/list', [AuthConfigController::class, 'minioList'])->name('minio.list');
+        Route::get('/minio/view', [AuthConfigController::class, 'minioView'])->name('minio.view');
+        Route::get('/minio/download', [AuthConfigController::class, 'minioDownload'])->name('minio.download');
+        Route::get('/minio/backup', [AuthConfigController::class, 'minioBackup'])->name('minio.backup');
         Route::post('/test-email', [AuthConfigController::class, 'testEmail'])->name('test-email');
         Route::post('/test-wa', [AuthConfigController::class, 'testWa'])->name('test-wa');
     });
