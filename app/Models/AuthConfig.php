@@ -143,4 +143,17 @@ class AuthConfig extends BaseModel
             'from_name' => (string) config('mail.from.name', 'Sistem Absensi Sekolah'),
         ];
     }
+
+    /**
+     * Resolve active WhatsApp Gateway configuration (DB override or .env default).
+     *
+     * @return array{url:string,token:string}
+     */
+    public function resolveWaConfig(): array
+    {
+        return [
+            'url' => (string) ($this->wa_api_url ?: config('services.wa.url', 'http://gowa:3000/send/message')),
+            'token' => (string) ($this->wa_api_token ?: config('services.wa.token', '')),
+        ];
+    }
 }

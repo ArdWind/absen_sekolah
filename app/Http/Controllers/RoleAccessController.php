@@ -48,17 +48,18 @@ class RoleAccessController extends Controller
 
         foreach ($menus as $menu) {
             $row = $perms[$menu->uid] ?? [];
+            $canRead = ! empty($row['can_read']);
             RoleAccess::updateOrCreate(
                 [
                     'user_group_uid' => $group->uid,
                     'menu_uid' => $menu->uid,
                 ],
                 [
-                    'can_access' => ! empty($row['can_access']),
-                    'can_create' => ! empty($row['can_create']),
-                    'can_read' => ! empty($row['can_read']),
-                    'can_update' => ! empty($row['can_update']),
-                    'can_delete' => ! empty($row['can_delete']),
+                    'can_access' => $canRead,
+                    'can_read' => $canRead,
+                    'can_create' => $canRead && ! empty($row['can_create']),
+                    'can_update' => $canRead && ! empty($row['can_update']),
+                    'can_delete' => $canRead && ! empty($row['can_delete']),
                 ]
             );
         }

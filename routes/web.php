@@ -78,6 +78,9 @@ Route::prefix('v1')->name('v1.')->middleware(['auth', 'check.permission'])->grou
         Route::post('/{permohonanIzin}/approve', [ApproveIzinController::class, 'approve'])->name('approve');
         Route::post('/{permohonanIzin}/reject', [ApproveIzinController::class, 'reject'])->name('reject');
     });
+
+    Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail.index');
+    Route::get('/audit-trail/export-pdf', [AuditTrailController::class, 'exportPdf'])->name('audit-trail.export-pdf');
 });
 
 // Admin-Exclusive Routes (Middleware dipasang sekali di atas)
@@ -92,6 +95,9 @@ Route::prefix('v1/admin')->name('v1.')->middleware(['auth', 'admin.only', 'check
         Route::get('/minio/backup', [AuthConfigController::class, 'minioBackup'])->name('minio.backup');
         Route::post('/test-email', [AuthConfigController::class, 'testEmail'])->name('test-email');
         Route::post('/test-wa', [AuthConfigController::class, 'testWa'])->name('test-wa');
+        Route::get('/wa/status', [AuthConfigController::class, 'waStatus'])->name('wa.status');
+        Route::post('/wa/qr', [AuthConfigController::class, 'waQr'])->name('wa.qr');
+        Route::post('/wa/logout', [AuthConfigController::class, 'waLogout'])->name('wa.logout');
     });
 
     Route::prefix('master-user')->name('master-user.')->group(function () {
@@ -123,7 +129,4 @@ Route::prefix('v1/admin')->name('v1.')->middleware(['auth', 'admin.only', 'check
         Route::post('/{menu}/reorder', [SettingMenuController::class, 'reorder'])->name('reorder');
         Route::delete('/{menu}', [SettingMenuController::class, 'destroy'])->name('destroy');
     });
-
-    Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail.index');
-    Route::get('/audit-trail/export-pdf', [AuditTrailController::class, 'exportPdf'])->name('audit-trail.export-pdf');
 });

@@ -86,6 +86,14 @@ services:
     volumes:
       - insightface_models:/root/.insightface
 
+  gowa:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    restart: unless-stopped
+    environment:
+      APP_BASIC_AUTH: ${GOWA_BASIC_AUTH:-admin:CHANGE_ME_GOWA_PASS}
+    volumes:
+      - gowa_storages:/app/storages
+
   caddy:
     image: caddy:alpine
     restart: unless-stopped
@@ -109,3 +117,4 @@ volumes:
   insightface_models:
   caddy_data:
   caddy_config:
+  gowa_storages:

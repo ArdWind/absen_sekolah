@@ -8,11 +8,13 @@ use App\Models\MasterUser;
 use App\Models\Menu;
 use App\Models\RoleAccess;
 use App\Models\UserGroup;
+use App\Services\NotificationService;
 use App\Traits\LogsActivity;
 use Aws\S3\S3Client;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
@@ -486,9 +488,9 @@ class AuthConfigController extends Controller
 
     public function testWa(Request $request): JsonResponse
     {
-        $config = AuthConfig::current();
-        $url = $request->input('wa_api_url') ?: $config->wa_api_url;
-        $token = $request->input('wa_api_token') ?: $config->wa_api_token;
+        $waCfg = AuthConfig::current()->resolveWaConfig();
+        $url = $request->input('wa_api_url') ?: $waCfg['url'];
+        $token = $request->input('wa_api_token') ?: $waCfg['token'];
         $target = $request->input('test_wa') ?: '6281234567890';
 
         if (empty($url)) {
@@ -496,12 +498,12 @@ class AuthConfigController extends Controller
         }
 
         try {
-            $res = Http::timeout(5)
-                ->withToken((string) $token)
-                ->post($url, [
-                    'target' => $target,
-                    'message' => 'Test koneksi WhatsApp Gateway dari Sistem Absensi Sekolah.',
-                ]);
+            $res = NotificationService::sendWaGateway(
+                (string) $url,
+                (string) $token,
+                (string) $target,
+                'Test koneksi WhatsApp Gateway dari Sistem Absensi Sekolah.'
+            );
 
             self::logAudit('TEST_WA', "Uji koneksi WhatsApp Gateway ({$url}) -> HTTP {$res->status()}.");
 
@@ -512,11 +514,165 @@ class AuthConfigController extends Controller
                     : "Gateway WhatsApp merespons HTTP {$res->status()}: ".substr($res->body(), 0, 120),
             ], $res->successful() ? 200 : 422);
         } catch (\Throwable $e) {
-            self::logAudit('TEST_WA', "Uji koneksi WhatsApp Gateway ({$url}) -> HTTP {$res->status()}.");
+            self::logAudit('TEST_WA', "Uji koneksi WhatsApp Gateway ({$url}) gagal: ".$e->getMessage());
 
             return response()->json([
                 'ok' => false,
                 'message' => 'Gagal menghubungi Gateway WhatsApp: '.$e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function waStatus(Request $request): JsonResponse
+    {
+        $waCfg = AuthConfig::current()->resolveWaConfig();
+        $url = (string) ($request->query('wa_api_url') ?: $waCfg['url']);
+        $token = (string) ($request->query('wa_api_token') ?: $waCfg['token']);
+
+        if ($url === '' || ! str_contains(strtolower($url), '/send/message')) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Fitur scan QR terintegrasi hanya untuk GoWA (URL berakhiran /send/message).',
+            ], 422);
+        }
+
+        try {
+            $baseUrl = NotificationService::gowaBaseUrl($url);
+            $res = NotificationService::gowaHttp($token)->get($baseUrl.'/devices');
+            if (! $res->successful()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "GoWA merespons HTTP {$res->status()}: ".substr($res->body(), 0, 120),
+                ], 422);
+            }
+
+            $devices = $res->json('results.data', []);
+            $connected = collect($devices)->firstWhere('state', 'logged_in');
+
+            return response()->json([
+                'ok' => true,
+                'devices' => $devices,
+                'connected' => $connected,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Gagal terhubung ke GoWA: '.$e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function waQr(Request $request): JsonResponse
+    {
+        $waCfg = AuthConfig::current()->resolveWaConfig();
+        $url = (string) ($request->input('wa_api_url') ?: $waCfg['url']);
+        $token = (string) ($request->input('wa_api_token') ?: $waCfg['token']);
+
+        if ($url === '' || ! str_contains(strtolower($url), '/send/message')) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Isi WA API Gateway URL dengan endpoint GoWA (/send/message) terlebih dahulu.',
+            ], 422);
+        }
+
+        try {
+            $baseUrl = NotificationService::gowaBaseUrl($url);
+            $http = NotificationService::gowaHttp($token);
+
+            $listRes = $http->get($baseUrl.'/devices');
+            if (! $listRes->successful()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Gagal cek device GoWA (HTTP {$listRes->status()}).",
+                ], 422);
+            }
+
+            $devices = $listRes->json('results.data', []);
+            if (empty($devices)) {
+                $createRes = $http->post($baseUrl.'/devices', new \stdClass());
+                if (! $createRes->successful()) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Gagal membuat slot device GoWA: '.substr($createRes->body(), 0, 120),
+                    ], 422);
+                }
+                $deviceId = $createRes->json('results.id') ?: 'absensi';
+            } else {
+                $logged = collect($devices)->firstWhere('state', 'logged_in');
+                if ($logged) {
+                    return response()->json([
+                        'ok' => true,
+                        'already_connected' => true,
+                        'device' => $logged,
+                        'message' => 'WhatsApp sudah terhubung ('.($logged['phone_number'] ?? $logged['id']).').',
+                    ]);
+                }
+                $deviceId = $devices[0]['id'] ?? 'absensi';
+            }
+
+            $loginRes = $http->get($baseUrl.'/devices/'.urlencode($deviceId).'/login');
+            if (! $loginRes->successful()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Gagal meminta QR Code GoWA: '.substr($loginRes->body(), 0, 120),
+                ], 422);
+            }
+
+            $qrLink = (string) ($loginRes->json('results.qr_link') ?? '');
+            $qrDuration = (int) ($loginRes->json('results.qr_duration') ?? 30);
+            $qrDataUri = null;
+
+            if ($qrLink !== '') {
+                $qrPath = parse_url($qrLink, PHP_URL_PATH) ?: '';
+                $internalQrUrl = $qrPath !== '' ? rtrim($baseUrl, '/').$qrPath : $qrLink;
+                $imgRes = $http->get($internalQrUrl);
+                if ($imgRes->successful()) {
+                    $mime = $imgRes->header('Content-Type') ?: 'image/png';
+                    $qrDataUri = 'data:'.$mime.';base64,'.base64_encode($imgRes->body());
+                }
+            }
+
+            return response()->json([
+                'ok' => true,
+                'already_connected' => false,
+                'device_id' => $deviceId,
+                'qr_data_uri' => $qrDataUri,
+                'qr_duration' => $qrDuration,
+                'message' => $qrDataUri ? 'Scan QR Code ini lewat Perangkat Tertaut di WhatsApp HP Anda.' : 'QR link tidak tersedia.',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Gagal memuat QR Code GoWA: '.$e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function waLogout(Request $request): JsonResponse
+    {
+        $waCfg = AuthConfig::current()->resolveWaConfig();
+        $url = (string) ($request->input('wa_api_url') ?: $waCfg['url']);
+        $token = (string) ($request->input('wa_api_token') ?: $waCfg['token']);
+        $deviceId = (string) ($request->input('device_id') ?: 'absensi');
+
+        if ($url === '' || ! str_contains(strtolower($url), '/send/message')) {
+            return response()->json(['ok' => false, 'message' => 'URL GoWA tidak valid.'], 422);
+        }
+
+        try {
+            $baseUrl = NotificationService::gowaBaseUrl($url);
+            $res = NotificationService::gowaHttp($token)->post($baseUrl.'/devices/'.urlencode($deviceId).'/logout');
+            Cache::forget('gowa_active_device_id');
+            self::logAudit('LOGOUT_WA', "Memutuskan koneksi WhatsApp device {$deviceId}.");
+
+            return response()->json([
+                'ok' => $res->successful(),
+                'message' => $res->successful() ? 'WhatsApp berhasil diputuskan.' : 'Gagal logout: '.substr($res->body(), 0, 120),
+            ], $res->successful() ? 200 : 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Gagal memutus koneksi WA: '.$e->getMessage(),
             ], 422);
         }
     }

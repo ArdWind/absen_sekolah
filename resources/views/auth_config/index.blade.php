@@ -345,37 +345,68 @@
 
                     <!-- TAB 4: WHATSAPP GATEWAY -->
                     <div class="tab-pane fade {{ $activeTab === 'whatsapp' ? 'show active' : '' }}" id="tab-whatsapp" role="tabpanel">
-                        <div class="mb-3">
-                            <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-light" style="max-width:340px;">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                            <label class="d-flex align-items-center justify-content-between p-3 border rounded bg-light" style="min-width:300px;">
                                 <span class="fw-semibold small">Aktifkan Notifikasi WhatsApp</span>
                                 <input type="checkbox" switch name="is_notif_wa" value="1" @checked($config->is_notif_wa)>
                             </label>
+                            <button type="submit" class="btn btn-primary px-4 fw-semibold">Simpan Konfigurasi</button>
                         </div>
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                <label for="wa_api_url" class="form-label small fw-semibold">WA API Gateway URL</label>
-                                <input id="wa_api_url" name="wa_api_url" type="url" class="form-control" value="{{ old('wa_api_url', $config->wa_api_url) }}" placeholder="https://api.wa.example/send">
+
+                        <!-- GOWA-STYLE DEVICES PANEL -->
+                        <div class="border rounded p-3 mb-4" style="background:#0f172a;color:#e2e8f0;">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-white">Devices</h6>
+                                    <div class="small" style="color:#94a3b8;">Akun WhatsApp yang terhubung ke server absensi</div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button id="btn-wa-status" type="button" class="btn btn-sm btn-outline-light">Muat Ulang</button>
+                                    <button id="btn-wa-qr" type="button" class="btn btn-sm btn-info text-dark fw-semibold">+ Tambah / Hubungkan Device</button>
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <label for="wa_api_token" class="form-label small fw-semibold">WA API Token</label>
-                                <input id="wa_api_token" name="wa_api_token" type="text" class="form-control" value="{{ old('wa_api_token', $config->wa_api_token) }}">
+
+                            <div id="gowa-device-list" class="row g-3 mb-2">
+                                <div class="col-12">
+                                    <div class="p-4 rounded border text-center small" style="border-color:#334155 !important;color:#94a3b8;">
+                                        Memeriksa perangkat WhatsApp...
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="gowa-qr-box" class="d-none mt-3 text-center bg-white text-dark rounded p-3">
+                                <div class="small fw-semibold mb-2">Scan QR Code ini melalui WhatsApp &rarr; Perangkat Tertaut:</div>
+                                <img id="gowa-qr-img" src="" alt="QR Code WhatsApp" class="border rounded p-2 bg-white" style="max-width:240px;">
+                                <div id="gowa-qr-hint" class="text-muted small mt-2"></div>
                             </div>
                         </div>
 
+                        <!-- TEST KIRIM WA -->
                         <div class="row g-2 align-items-end mb-3 p-3 rounded border bg-light">
                             <div class="col-md-8">
                                 <label for="test_wa_target" class="form-label small fw-semibold">Nomor WA Tujuan Test</label>
                                 <input id="test_wa_target" type="text" class="form-control form-control-sm" value="6281234567890" placeholder="62812...">
                             </div>
                             <div class="col-md-4">
-                                <button id="btn-test-wa" type="button" class="btn btn-sm btn-outline-dark w-100 fw-semibold">Test Koneksi WA</button>
+                                <button id="btn-test-wa" type="button" class="btn btn-sm btn-outline-dark w-100 fw-semibold">Test Kirim WA</button>
                             </div>
                         </div>
                         <div id="wa-test-result" class="alert d-none small mb-3"></div>
 
-                        <div class="text-end">
-                            <button type="submit" class="btn btn-primary px-4 fw-semibold">Simpan Konfigurasi</button>
-                        </div>
+                        <!-- OPTIONAL ADVANCED OVERRIDE -->
+                        <details class="mt-3">
+                            <summary class="small text-muted fw-semibold" style="cursor:pointer;">Pengaturan Gateway Lanjutan (Opsional &mdash; default dari .env)</summary>
+                            <div class="row g-3 mt-2 p-3 border rounded bg-light">
+                                <div class="col-md-6">
+                                    <label for="wa_api_url" class="form-label small fw-semibold">Custom WA API URL</label>
+                                    <input id="wa_api_url" name="wa_api_url" type="url" class="form-control form-control-sm" value="{{ old('wa_api_url', $config->wa_api_url) }}" placeholder="Kosongkan untuk pakai .env ({{ config('services.wa.url') }})">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="wa_api_token" class="form-label small fw-semibold">Custom WA API Token / Basic Auth</label>
+                                    <input id="wa_api_token" name="wa_api_token" type="text" class="form-control form-control-sm" value="{{ old('wa_api_token', $config->wa_api_token) }}" placeholder="Kosongkan untuk pakai .env">
+                                </div>
+                            </div>
+                        </details>
                     </div>
 
                     <!-- TAB 6: MODE APLIKASI (ONLINE / MAINTENANCE) -->
@@ -407,8 +438,31 @@
                             <textarea id="maintenance_message" name="maintenance_message" rows="2" class="form-control" placeholder="Sistem sedang dalam pemeliharaan oleh Administrator. Silakan coba beberapa saat lagi.">{{ old('maintenance_message', $config->maintenance_message) }}</textarea>
                         </div>
 
-                        <div class="text-end">
+                        <div class="text-end mb-4">
                             <button type="submit" class="btn btn-primary px-4 fw-semibold">Simpan Konfigurasi</button>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- INTEGRATED GOWA DEVICE & QR PANEL -->
+                        <div class="border rounded p-3 bg-light">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <div>
+                                    <h6 class="fw-bold mb-0">Koneksi Perangkat WhatsApp (GoWA Terintegrasi)</h6>
+                                    <div id="gowa-status-text" class="text-muted small">Klik "Muat Status" atau "Tampilkan QR" untuk menghubungkan WA langsung dari sini.</div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button id="btn-wa-status" type="button" class="btn btn-sm btn-outline-dark">Muat Status</button>
+                                    <button id="btn-wa-qr" type="button" class="btn btn-sm btn-success fw-semibold">Hubungkan / Tampilkan QR</button>
+                                    <button id="btn-wa-logout" type="button" class="btn btn-sm btn-outline-danger d-none">Putuskan WA</button>
+                                </div>
+                            </div>
+
+                            <div id="gowa-qr-box" class="d-none text-center bg-white border rounded p-3">
+                                <div class="small fw-semibold mb-2">Scan QR Code ini melalui WhatsApp &rarr; Perangkat Tertaut:</div>
+                                <img id="gowa-qr-img" src="" alt="QR Code WhatsApp" class="border rounded p-2 bg-white" style="max-width:240px;">
+                                <div id="gowa-qr-hint" class="text-muted small mt-2"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -439,9 +493,8 @@
                         <thead>
                             <tr>
                                 <th>Menu</th>
-                                <th class="text-center">Menu Access</th>
+                                <th class="text-center">Read (Akses &amp; Lihat)</th>
                                 <th class="text-center">Create</th>
-                                <th class="text-center">Read</th>
                                 <th class="text-center">Update</th>
                                 <th class="text-center">Delete</th>
                             </tr>
@@ -451,23 +504,21 @@
                                 @php
                                     $acc = $accessMap->get($menu->uid);
                                     $caps = $menuCapabilities[$menu->menu_code] ?? ['access' => true, 'create' => true, 'read' => true, 'update' => true, 'delete' => true];
+                                    $canRead = ($caps['read'] || $caps['access']) && ($acc?->can_read || $acc?->can_access);
                                 @endphp
-                                <tr>
+                                <tr class="js-role-row">
                                     <td class="fw-semibold">{{ $menu->menu_name }} <span class="text-muted small font-monospace">({{ $menu->menu_code }})</span></td>
                                     <td class="text-center">
-                                        <input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_access]" value="1" @checked($caps['access'] && $acc?->can_access) @disabled(! $caps['access'])>
+                                        <input type="checkbox" switch class="js-perm-read" name="permissions[{{ $menu->uid }}][can_read]" value="1" @checked($canRead) @disabled(! ($caps['read'] || $caps['access']))>
                                     </td>
                                     <td class="text-center">
-                                        <input type="checkbox" switch class="{{ ! $caps['create'] ? 'opacity-25' : '' }}" name="permissions[{{ $menu->uid }}][can_create]" value="1" @checked($caps['create'] && $acc?->can_create) @disabled(! $caps['create']) title="{{ ! $caps['create'] ? 'Tidak tersedia pada menu ini' : '' }}">
+                                        <input type="checkbox" switch class="js-perm-child {{ ! $caps['create'] ? 'opacity-25' : '' }}" name="permissions[{{ $menu->uid }}][can_create]" value="1" @checked($canRead && $caps['create'] && $acc?->can_create) @disabled(! $caps['create']) title="{{ ! $caps['create'] ? 'Tidak tersedia pada menu ini' : '' }}">
                                     </td>
                                     <td class="text-center">
-                                        <input type="checkbox" switch class="{{ ! $caps['read'] ? 'opacity-25' : '' }}" name="permissions[{{ $menu->uid }}][can_read]" value="1" @checked($caps['read'] && $acc?->can_read) @disabled(! $caps['read']) title="{{ ! $caps['read'] ? 'Tidak tersedia pada menu ini' : '' }}">
+                                        <input type="checkbox" switch class="js-perm-child {{ ! $caps['update'] ? 'opacity-25' : '' }}" name="permissions[{{ $menu->uid }}][can_update]" value="1" @checked($canRead && $caps['update'] && $acc?->can_update) @disabled(! $caps['update']) title="{{ ! $caps['update'] ? 'Tidak tersedia pada menu ini' : '' }}">
                                     </td>
                                     <td class="text-center">
-                                        <input type="checkbox" switch class="{{ ! $caps['update'] ? 'opacity-25' : '' }}" name="permissions[{{ $menu->uid }}][can_update]" value="1" @checked($caps['update'] && $acc?->can_update) @disabled(! $caps['update']) title="{{ ! $caps['update'] ? 'Tidak tersedia pada menu ini' : '' }}">
-                                    </td>
-                                    <td class="text-center">
-                                        <input type="checkbox" switch class="{{ ! $caps['delete'] ? 'opacity-25' : '' }}" name="permissions[{{ $menu->uid }}][can_delete]" value="1" @checked($caps['delete'] && $acc?->can_delete) @disabled(! $caps['delete']) title="{{ ! $caps['delete'] ? 'Tidak tersedia pada menu ini' : '' }}">
+                                        <input type="checkbox" switch class="js-perm-child {{ ! $caps['delete'] ? 'opacity-25' : '' }}" name="permissions[{{ $menu->uid }}][can_delete]" value="1" @checked($canRead && $caps['delete'] && $acc?->can_delete) @disabled(! $caps['delete']) title="{{ ! $caps['delete'] ? 'Tidak tersedia pada menu ini' : '' }}">
                                     </td>
                                 </tr>
                             @endforeach
@@ -721,6 +772,201 @@
             wa_api_token: document.getElementById('wa_api_token').value,
             test_wa: document.getElementById('test_wa_target').value,
         }, 'wa-test-result', this);
+    });
+
+    // Integrated GoWA Device Manager
+    const waStatusUrl = '{{ route('v1.auth-config.wa.status') }}';
+    const waQrUrl = '{{ route('v1.auth-config.wa.qr') }}';
+    const waLogoutUrl = '{{ route('v1.auth-config.wa.logout') }}';
+
+    function renderWaDevices(devices) {
+        const listEl = document.getElementById('gowa-device-list');
+        const qrBox = document.getElementById('gowa-qr-box');
+        const topQrBtn = document.getElementById('btn-wa-qr');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        if (!devices || devices.length === 0) {
+            topQrBtn?.classList.remove('d-none');
+            const col = document.createElement('div');
+            col.className = 'col-12';
+            col.innerHTML = '<div class="p-4 rounded border text-center small" style="border-color:#334155 !important;color:#94a3b8;">Belum ada device terhubung. Klik <strong>+ Hubungkan Device</strong> untuk scan QR WhatsApp.</div>';
+            listEl.appendChild(col);
+            return;
+        }
+
+        topQrBtn?.classList.add('d-none');
+        const hasLoggedIn = devices.some(d => d.state === 'logged_in');
+        if (hasLoggedIn) qrBox?.classList.add('d-none');
+
+        devices.forEach(dev => {
+            const isOnline = dev.state === 'logged_in';
+            const col = document.createElement('div');
+            col.className = 'col-md-6';
+
+            const card = document.createElement('div');
+            card.className = 'p-3 rounded border h-100 d-flex flex-column justify-content-between';
+            card.style.cssText = 'background:#1e293b;border-color:#334155 !important;';
+
+            const top = document.createElement('div');
+            top.className = 'd-flex align-items-start justify-content-between gap-2 mb-2';
+
+            const info = document.createElement('div');
+            const title = document.createElement('div');
+            title.className = 'fw-bold text-white';
+            title.textContent = dev.display_name || dev.id || 'WhatsApp Device';
+
+            const jid = document.createElement('div');
+            jid.className = 'small font-monospace';
+            jid.style.color = '#94a3b8';
+            jid.textContent = dev.jid || (dev.phone_number ? dev.phone_number + '@s.whatsapp.net' : 'Belum login');
+
+            const meta = document.createElement('div');
+            meta.className = 'mt-2';
+            meta.style.cssText = 'font-size:.78rem;color:#94a3b8;';
+            meta.textContent = `ID: ${dev.id || '-'}`;
+
+            info.append(title, jid, meta);
+
+            const badge = document.createElement('span');
+            badge.className = 'badge ' + (isOnline ? 'bg-success' : 'bg-warning text-dark');
+            badge.textContent = isOnline ? 'Logged in' : (dev.state || 'Disconnected');
+
+            top.append(info, badge);
+
+            const footer = document.createElement('div');
+            footer.className = 'pt-2 mt-2 border-top d-flex justify-content-between align-items-center';
+            footer.style.borderColor = '#334155';
+
+            const statusTag = document.createElement('span');
+            statusTag.className = 'small';
+            statusTag.style.color = isOnline ? '#34d399' : '#fbbf24';
+            statusTag.textContent = isOnline ? 'Siap mengirim notifikasi' : 'Perlu scan QR';
+
+            const actionBtn = document.createElement('button');
+            actionBtn.type = 'button';
+            if (isOnline) {
+                actionBtn.className = 'btn btn-sm btn-outline-danger';
+                actionBtn.textContent = 'Putuskan';
+                actionBtn.addEventListener('click', async () => {
+                    actionBtn.disabled = true;
+                    const url = document.getElementById('wa_api_url')?.value || '';
+                    const token = document.getElementById('wa_api_token')?.value || '';
+                    await fetch(waLogoutUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                        body: JSON.stringify({ wa_api_url: url, wa_api_token: token, device_id: dev.id }),
+                    });
+                    await refreshWaDeviceStatus();
+                });
+            } else {
+                actionBtn.className = 'btn btn-sm btn-success';
+                actionBtn.textContent = 'Scan QR';
+                actionBtn.addEventListener('click', () => document.getElementById('btn-wa-qr')?.click());
+            }
+
+            footer.append(statusTag, actionBtn);
+            card.append(top, footer);
+            col.appendChild(card);
+            listEl.appendChild(col);
+        });
+    }
+
+    async function refreshWaDeviceStatus() {
+        const listEl = document.getElementById('gowa-device-list');
+        const url = document.getElementById('wa_api_url')?.value || '';
+        const token = document.getElementById('wa_api_token')?.value || '';
+        if (!listEl) return;
+
+        try {
+            const qs = new URLSearchParams({ wa_api_url: url, wa_api_token: token }).toString();
+            const res = await fetch(waStatusUrl + '?' + qs, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Gagal memuat status GoWA.');
+            }
+            renderWaDevices(data.devices || []);
+        } catch (err) {
+            listEl.innerHTML = '';
+            const col = document.createElement('div');
+            col.className = 'col-12';
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-warning small mb-0';
+            alert.textContent = err.message;
+            col.appendChild(alert);
+            listEl.appendChild(col);
+        }
+    }
+
+    document.getElementById('btn-wa-status')?.addEventListener('click', refreshWaDeviceStatus);
+
+    document.getElementById('btn-wa-qr')?.addEventListener('click', async function () {
+        const url = document.getElementById('wa_api_url')?.value || '';
+        const token = document.getElementById('wa_api_token')?.value || '';
+        const qrBox = document.getElementById('gowa-qr-box');
+        const qrImg = document.getElementById('gowa-qr-img');
+        const qrHint = document.getElementById('gowa-qr-hint');
+
+        const origText = this.textContent;
+        this.disabled = true;
+        this.textContent = 'Memuat QR...';
+        try {
+            const res = await fetch(waQrUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                body: JSON.stringify({ wa_api_url: url, wa_api_token: token }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Gagal meminta QR Code.');
+            }
+            if (data.already_connected) {
+                qrBox?.classList.add('d-none');
+                await refreshWaDeviceStatus();
+                return;
+            }
+            if (!data.qr_data_uri) {
+                throw new Error(data.message || 'Gambar QR Code tidak diterima dari GoWA.');
+            }
+            if (qrImg && qrBox) {
+                qrImg.src = data.qr_data_uri;
+                qrHint.textContent = `QR berlaku sekitar ${data.qr_duration || 30} detik. Klik "Muat Ulang" setelah berhasil scan.`;
+                qrBox.classList.remove('d-none');
+                await refreshWaDeviceStatus();
+            }
+        } catch (err) {
+            const errBox = document.getElementById('wa-test-result');
+            if (errBox) {
+                errBox.textContent = err.message;
+                errBox.className = 'alert alert-danger small mb-3';
+            }
+        } finally {
+            this.disabled = false;
+            this.textContent = origText;
+        }
+    });
+
+    if (document.getElementById('tab-whatsapp')?.classList.contains('active')) {
+        refreshWaDeviceStatus();
+    }
+    document.querySelector('[data-bs-target="#tab-whatsapp"]')?.addEventListener('shown.bs.tab', refreshWaDeviceStatus);
+
+    // Role Access: Read controls visibility/access; Create/Update/Delete require Read
+    document.querySelectorAll('.js-role-row').forEach(row => {
+        const readCb = row.querySelector('.js-perm-read');
+        const childCbs = row.querySelectorAll('.js-perm-child');
+        readCb?.addEventListener('change', () => {
+            if (!readCb.checked) {
+                childCbs.forEach(cb => { cb.checked = false; });
+            }
+        });
+        childCbs.forEach(cb => {
+            cb.addEventListener('change', () => {
+                if (cb.checked && readCb && !readCb.disabled) {
+                    readCb.checked = true;
+                }
+            });
+        });
     });
 })();
 </script>

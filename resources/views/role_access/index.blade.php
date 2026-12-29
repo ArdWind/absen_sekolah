@@ -32,23 +32,24 @@
                 <thead>
                     <tr>
                         <th>Menu</th>
-                        <th class="text-center">Menu Access</th>
+                        <th class="text-center">Read (Akses &amp; Lihat)</th>
                         <th class="text-center">Create</th>
-                        <th class="text-center">Read</th>
                         <th class="text-center">Update</th>
                         <th class="text-center">Delete</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($menus as $menu)
-                        @php $acc = $accessMap->get($menu->uid); @endphp
+                        @php
+                            $acc = $accessMap->get($menu->uid);
+                            $canRead = (bool) ($acc?->can_read || $acc?->can_access);
+                        @endphp
                         <tr>
                             <td data-label="Menu" class="fw-semibold">{{ $menu->menu_name }} <span class="text-muted small font-monospace">({{ $menu->menu_code }})</span></td>
-                            <td data-label="Menu Access" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_access]" value="1" @checked($acc?->can_access)></td>
-                            <td data-label="Create" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_create]" value="1" @checked($acc?->can_create)></td>
-                            <td data-label="Read" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_read]" value="1" @checked($acc?->can_read)></td>
-                            <td data-label="Update" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_update]" value="1" @checked($acc?->can_update)></td>
-                            <td data-label="Delete" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_delete]" value="1" @checked($acc?->can_delete)></td>
+                            <td data-label="Read" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_read]" value="1" @checked($canRead)></td>
+                            <td data-label="Create" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_create]" value="1" @checked($canRead && $acc?->can_create)></td>
+                            <td data-label="Update" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_update]" value="1" @checked($canRead && $acc?->can_update)></td>
+                            <td data-label="Delete" class="text-center"><input type="checkbox" switch name="permissions[{{ $menu->uid }}][can_delete]" value="1" @checked($canRead && $acc?->can_delete)></td>
                         </tr>
                     @endforeach
                 </tbody>

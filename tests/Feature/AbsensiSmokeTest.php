@@ -37,8 +37,8 @@ class AbsensiSmokeTest extends TestCase
         $this->actingAs($admin)->get('/v1/master-jadwal')->assertStatus(200);
         $this->actingAs($admin)->get('/v1/ajukan-izin')->assertStatus(200);
         $this->actingAs($admin)->get('/v1/approve-izin')->assertStatus(200);
-        $this->actingAs($admin)->get('/v1/admin/audit-trail')->assertStatus(200)->assertSee('PIC');
-        $this->actingAs($admin)->get('/v1/admin/audit-trail/export-pdf?start_date='.now()->subDay()->toDateString().'&end_date='.now()->toDateString())->assertStatus(200);
+        $this->actingAs($admin)->get('/v1/audit-trail')->assertStatus(200)->assertSee('PIC');
+        $this->actingAs($admin)->get('/v1/audit-trail/export-pdf?start_date='.now()->subDay()->toDateString().'&end_date='.now()->toDateString())->assertStatus(200);
         $this->actingAs($admin)->getJson('/v1/admin/master-user/'.$admin->uid.'/qr-card')->assertStatus(200)->assertJsonStructure(['user', 'qr_svg']);
     }
 

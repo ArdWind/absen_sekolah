@@ -323,7 +323,7 @@
 
     <div class="dialog-body d-flex justify-content-center py-3">
         <div id="vertical-id-card" class="position-relative overflow-hidden shadow"
-             style="width:275px;height:425px;aspect-ratio:55/85;border-radius:16px;background:#ffffff;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #cbd5e1;">
+             style="width:270px;height:430px;aspect-ratio:54/86;border-radius:16px;background:#ffffff;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #cbd5e1;">
             <!-- Top Curved Header -->
             <div class="px-3 pt-3 pb-4 text-white position-relative" style="background:#1d2940;border-bottom-left-radius:50% 18px;border-bottom-right-radius:50% 18px;">
                 <div class="d-flex justify-content-between align-items-center">
@@ -407,17 +407,15 @@
     document.getElementById('btn-save-id-card')?.addEventListener('click', async () => {
         if (!currentCard || !currentSvg) return;
 
-        // Exact 55 x 85 mm CR80 vertical ratio (650 x 1004 px @ ~300 DPI)
-        const W = 650;
-        const H = 1004;
+        // Exact 5.4 x 8.6 cm vertical ratio (638 x 1016 px @ 300 DPI), square corners for easy cutting
+        const W = 638;
+        const H = 1016;
         const canvas = document.createElement('canvas');
         canvas.width = W;
         canvas.height = H;
         const ctx = canvas.getContext('2d');
 
-        // Card white base
-        roundRect(ctx, 0, 0, W, H, 36);
-        ctx.clip();
+        // Card white base (square edges without corner radius)
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, W, H);
 
@@ -461,7 +459,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 3;
-        roundRect(ctx, 125, 220, 400, 400, 24);
+        roundRect(ctx, 119, 220, 400, 400, 24);
         ctx.fill();
         ctx.stroke();
 
@@ -474,7 +472,7 @@
         await new Promise((resolve) => {
             const qrImg = new Image();
             qrImg.onload = () => {
-                ctx.drawImage(qrImg, 145, 240, 360, 360);
+                ctx.drawImage(qrImg, 139, 240, 360, 360);
                 URL.revokeObjectURL(svgUrl);
                 resolve();
             };
@@ -515,7 +513,7 @@
         ctx.fillStyle = '#f8fafc';
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 2;
-        roundRect(ctx, 185, y + 106, 280, 42, 10);
+        roundRect(ctx, 179, y + 106, 280, 42, 10);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#475569';

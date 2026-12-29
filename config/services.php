@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'wa' => [
+        'url' => env('WA_GATEWAY_URL', 'http://gowa:3000/send/message'),
+        'token' => env('WA_GATEWAY_AUTH', ''),
+    ],
+
 ];

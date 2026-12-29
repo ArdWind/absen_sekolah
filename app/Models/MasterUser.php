@@ -95,7 +95,7 @@ class MasterUser extends Authenticatable
         return (bool) ($this->userGroup?->is_device_group ?? false);
     }
 
-    public function hasPermission(string $menuCode, string $action = 'access'): bool
+    public function hasPermission(string $menuCode, string $action = 'read'): bool
     {
         if ($this->isAdmin()) {
             return true;
@@ -105,20 +105,21 @@ class MasterUser extends Authenticatable
             return false;
         }
 
-        $column = match ($action) {
-            'access' => 'can_access',
-            'create' => 'can_create',
-            'read' => 'can_read',
-            'update' => 'can_update',
-            'delete' => 'can_delete',
-            default => 'can_access',
-        };
-
         $access = $this->userGroup?->roleAccesses()
             ->whereHas('menu', fn ($q) => $q->where('menu_code', $menuCode))
             ->first();
 
-        return (bool) ($access?->{$column} ?? false);
+        if (! $access || ! $access->can_read) {
+            return false;
+        }
+
+        return match ($action) {
+            'access', 'read' => true,
+            'create' => (bool) $access->can_create,
+            'update' => (bool) $access->can_update,
+            'delete' => (bool) $access->can_delete,
+            default => true,
+        };
     }
 
     public function isPersonalScopeOnly(): bool
